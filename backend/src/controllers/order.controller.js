@@ -139,7 +139,7 @@ const createOrder = asyncHandler(async (req, res) => {
         )
     }
 
-    // Cart clear        ✅ fixed
+    // Cart clear       
     await Cart.findOneAndUpdate(
         { user: req.user._id },
         { items: [], totalAmount: 0, totalItems: 0 }
@@ -219,7 +219,7 @@ const cancelOrder = asyncHandler(async (req, res) => {
 
     order.orderStatus  = "cancelled"
     order.cancelReason = cancelReason || "Cancelled by user"
-    order.cancelledAt  = new Date()   // ✅ Order model mein add karna hoga
+    order.cancelledAt  = new Date()   // 
     await order.save()
 
     return res.status(200).json(

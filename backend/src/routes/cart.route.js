@@ -18,5 +18,4 @@ router.post("/add",             addToCart)
 router.patch("/update",         updateQuantity)
 router.delete("/remove/:bookId",removeFromCart)
 router.delete("/clear",         clearCart)
-
-export default Router
+export default router

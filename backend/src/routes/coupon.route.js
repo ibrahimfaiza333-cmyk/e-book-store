@@ -7,18 +7,18 @@ import {
     deleteCoupon,
     toggleCouponStatus
 } from "../controllers/coupon.controller.js"
-import { isAuth, verifyJWT } from "../middlewares/auth.middleware.js"
-import { isAdmin, verifyAdmin } from "../middlewares/admin.middleware.js"
+import { verifyJWT }   from "../middlewares/auth.middleware.js"
+import { verifyAdmin } from "../middlewares/admin.middleware.js"
 
 const router = Router()
 
-// User routes
-router.route("/validate").post(isAuth, validateCoupon)
+// User route
+router.route("/validate").post(verifyJWT, validateCoupon)
 
 // Admin routes
 router.route("/").get(verifyJWT, verifyAdmin, getAllCoupons)
 router.route("/").post(verifyJWT, verifyAdmin, createCoupon)
-router.route("/:id").patch(verifyJWT,verifyAdmin, updateCoupon)
+router.route("/:id").patch(verifyJWT, verifyAdmin, updateCoupon)
 router.route("/:id").delete(verifyJWT, verifyAdmin, deleteCoupon)
 router.route("/:id/toggle").patch(verifyJWT, verifyAdmin, toggleCouponStatus)
 

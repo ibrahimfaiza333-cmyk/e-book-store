@@ -8,6 +8,7 @@ import {
     getCurrentUser,
     updateProfile,
     getAddresses,
+    forgotPassword,
     addAddress,
     updateAddress,
     deleteAddress,
@@ -26,6 +27,8 @@ router.post("/refresh-token", refreshAccessToken)
 router.post("/logout",          verifyJWT, logoutUser)
 router.post("/change-password", verifyJWT, changeUserPassword)
 router.get("/current-user",     verifyJWT, getCurrentUser)
+router.post("/forgot-password", forgotPassword)
+
 router.patch("/update-profile", verifyJWT, updateProfile)
 
 // ── Addresses ─────────────────────────────────────────
@@ -47,4 +50,4 @@ router.patch(
     setDefaultAddress
 )
 
-export default router
+export default router;

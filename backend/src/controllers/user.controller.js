@@ -1,4 +1,6 @@
 import { asyncHandler } from "../utils/asyncHandler.js"
+import crypto from "crypto"
+import { sendEmail, forgotPasswordEmail } from "../utils/sendEmail.js"
 import { User } from "../models/user.model.js"
 import ApiError from "../utils/ApiError.js"
 import { ApiResponse } from "../utils/ApiResponse.js"
@@ -36,24 +38,32 @@ const generateAccessAndRefreshToken = async (userId) => {
 const registerUser = asyncHandler(async (req, res) => {
     const { fullName, email, password, username, phone, address } = req.body
 
-    if (!fullName || !email || !password || !username || !phone || !address) {
+    // Required fields check
+    if (!fullName || !email || !password || !username || !phone) {
         throw new ApiError(400, "All fields are required")
     }
- if(!address?.street || !address?.city ||!address?.province){
-    throw new ApiError(400,"complete address is required")
- }
+
+    // Address check
+    if (!address?.street || !address?.city || !address?.province) {
+        throw new ApiError(400, "Street, city aur province required hain")
+    }
+
+    // Email format check
     if (!EMAIL_REGEX.test(email)) {
         throw new ApiError(400, "Invalid email format")
     }
 
+    // Phone check
     if (String(phone).length !== 11) {
-        throw new ApiError(400, "Phone number must be exactly 11 digits")
+        throw new ApiError(400, "Phone number 11 digits ka hona chahiye")
     }
 
+    // Password check
     if (password.length < 8) {
-        throw new ApiError(400, "Password must be at least 8 characters")
+        throw new ApiError(400, "Password 8 characters se zyada hona chahiye")
     }
 
+    // Existing user check
     const existingUser = await User.findOne({
         $or: [
             { email:    email.toLowerCase()    },
@@ -70,31 +80,32 @@ const registerUser = asyncHandler(async (req, res) => {
         )
     }
 
+    // User create karo
     const user = await User.create({
         fullName,
         email:    email.toLowerCase(),
         password,
         username: username.toLowerCase(),
+        phone,
         addresses: [
             {
                 fullName,
                 phone,
-                street: address?.street || "",
-                city: address?.city || "",
-                province: address?.province || "",
+                street:     address?.street     || "",
+                city:       address?.city       || "",
+                province:   address?.province   || "",
                 postalCode: address?.postalCode || "",
-                country: address?.country || "Pakistan",
-                isDefault: true
+                country:    address?.country    || "Pakistan",
+                isDefault:  true
             }
-        ],
-        phone
+        ]
     })
 
     const createdUser = await User.findById(user._id)
         .select("-password -refreshToken")
 
     if (!createdUser) {
-        throw new ApiError(500, "User registration failed — please try again")
+        throw new ApiError(500, "User registration failed - please try again")
     }
 
     return res
@@ -118,11 +129,19 @@ const loginUser = asyncHandler(async (req, res) => {
     })
 
     if (!user) {
-        throw new ApiError(404, "No account found — please register first")
+        throw new ApiError(404, "No account found - please register first")
     }
 
+    // Active check
+    if (!user.isActive) {
+        throw new ApiError(403, "Aapka account ban kar diya gaya hai")
+    }
+
+    // Password check
     const isPasswordValid = await user.isPasswordCorrect(password)
-    if (!isPasswordValid) throw new ApiError(401, "Invalid credentials")
+    if (!isPasswordValid) {
+        throw new ApiError(401, "Invalid credentials")
+    }
 
     const { accessToken, refreshToken } =
         await generateAccessAndRefreshToken(user._id)
@@ -136,8 +155,7 @@ const loginUser = asyncHandler(async (req, res) => {
         .cookie("refreshToken", refreshToken, COOKIE_OPTIONS)
         .json(new ApiResponse(200, {
             user: loggedInUser,
-            accessToken,
-            refreshToken
+            accessToken
         }, "Logged in successfully"))
 })
 
@@ -165,6 +183,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
         throw new ApiError(401, "Refresh token required")
     }
 
+    // Token verify karo
     let decodedToken
     try {
         decodedToken = jwt.verify(
@@ -175,23 +194,22 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
         throw new ApiError(401, "Invalid or expired refresh token")
     }
 
+    // User dhundo
     const user = await User.findById(decodedToken._id)
 
-    if (!user || user.refreshToken !== incomingRefreshToken) {
-        throw new ApiError(401, "Refresh token mismatch — please log in again")
-    }
-    if(!user){
-        throw new ApiError(401,"user not found")
+    if (!user) {
+        throw new ApiError(401, "User not found")
     }
 
-    if(!user.isActive){
-        throw new ApiError(403,"account banned")
+    if (!user.isActive) {
+        throw new ApiError(403, "Aapka account ban kar diya gaya hai")
     }
 
-    if(user.refreshToken !== incomingRefreshToken){
-        await generateAccessAndRefreshToken(user._id)
+    if (user.refreshToken !== incomingRefreshToken) {
+        throw new ApiError(401, "Refresh token mismatch - please login again")
     }
 
+    // New tokens banao
     const { accessToken, refreshToken: newRefreshToken } =
         await generateAccessAndRefreshToken(user._id)
 
@@ -199,7 +217,7 @@ const refreshAccessToken = asyncHandler(async (req, res) => {
         .status(200)
         .cookie("accessToken",  accessToken,     COOKIE_OPTIONS)
         .cookie("refreshToken", newRefreshToken,  COOKIE_OPTIONS)
-        .json(new ApiResponse(200, { accessToken }, "Access token refreshed"))
+        .json(new ApiResponse(200, { accessToken }, "Token refreshed successfully"))
 })
 
 // POST /api/v1/users/change-password
@@ -210,16 +228,20 @@ const changeUserPassword = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Both passwords are required")
     }
 
+    if (newPassword.length < 8) {
+        throw new ApiError(400, "Password 8 characters se zyada hona chahiye")
+    }
+
+    if (oldPassword === newPassword) {
+        throw new ApiError(400, "New password old password se alag hona chahiye")
+    }
+
     const user = await User.findById(req.user?._id)
     if (!user) throw new ApiError(404, "User not found")
 
     const isPasswordCorrect = await user.isPasswordCorrect(oldPassword)
     if (!isPasswordCorrect) {
         throw new ApiError(400, "Incorrect old password")
-    }
-
-    if (newPassword.length < 8) {
-        throw new ApiError(400, "Password must be at least 8 characters")
     }
 
     user.password = newPassword
@@ -235,6 +257,91 @@ const getCurrentUser = asyncHandler(async (req, res) => {
     return res
         .status(200)
         .json(new ApiResponse(200, req.user, "User fetched successfully"))
+})
+
+// POST /api/v1/users/forgot-password
+const forgotPassword = asyncHandler(async (req, res) => {
+    const { email } = req.body
+
+    if (!email) {
+        throw new ApiError(400, "Email required hai")
+    }
+
+    if (!EMAIL_REGEX.test(email)) {
+        throw new ApiError(400, "Invalid email format")
+    }
+
+    const user = await User.findOne({ email: email.toLowerCase() })
+
+    if (!user) {
+        return res.status(200).json(
+            new ApiResponse(200, {}, "If email is registered, reset link has been sent")
+        )
+    }
+
+    const resetToken = crypto.randomBytes(32).toString("hex")
+
+    user.resetPasswordToken = crypto
+        .createHash("sha256")
+        .update(resetToken)
+        .digest("hex")
+
+    user.resetPasswordExpiry = new Date(Date.now() + 15 * 60 * 1000)
+    await user.save({ validateBeforeSave: false })
+
+    const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`
+
+    // ✅ Email bhejo - uncomment karo!
+    await sendEmail(
+        user.email,
+        "Password Reset - Suleman Book Store",
+        forgotPasswordEmail(resetUrl)
+    )
+
+    return res.status(200).json(
+        new ApiResponse(200, {}, "Password reset email sent successfully!")
+        // ✅ resetUrl hatao response se - security risk!
+    )
+})
+
+// POST /api/v1/users/reset-password/:token
+const resetPassword = asyncHandler(async (req, res) => {
+    const { token } = req.params
+    const { newPassword } = req.body
+
+    if (!newPassword) {
+        throw new ApiError(400, "New password required hai")
+    }
+
+    if (newPassword.length < 8) {
+        throw new ApiError(400, "Password 8 characters se zyada hona chahiye")
+    }
+
+    // Token hash karo
+    const hashedToken = crypto
+        .createHash("sha256")
+        .update(token)
+        .digest("hex")
+
+    // User dhundo valid token se
+    const user = await User.findOne({
+        resetPasswordToken:  hashedToken,
+        resetPasswordExpiry: { $gt: new Date() }
+    })
+
+    if (!user) {
+        throw new ApiError(400, "Token invalid ya expire ho gaya hai")
+    }
+
+    // Password update karo
+    user.password            = newPassword
+    user.resetPasswordToken  = undefined
+    user.resetPasswordExpiry = undefined
+    await user.save()
+
+    return res.status(200).json(
+        new ApiResponse(200, {}, "Password reset ho gaya - ab login karo!")
+    )
 })
 
 // ─── Profile ──────────────────────────────────────────────────────────────────
@@ -265,7 +372,7 @@ const updateProfile = asyncHandler(async (req, res) => {
 
     if (phone) {
         if (String(phone).length !== 11) {
-            throw new ApiError(400, "Phone number must be exactly 11 digits")
+            throw new ApiError(400, "Phone number 11 digits ka hona chahiye")
         }
         user.phone = phone
     }
@@ -284,15 +391,12 @@ const updateProfile = asyncHandler(async (req, res) => {
 
 // GET /api/v1/users/addresses
 const getAddresses = asyncHandler(async (req, res) => {
-    const user = await User.findById(req.user._id).select("addresses")
+    const user = await User.findById(req.user._id)
+        .select("addresses")
 
     return res
         .status(200)
-        .json(new ApiResponse(
-            200,
-            user.addresses,
-            "Addresses fetched successfully"
-        ))
+        .json(new ApiResponse(200, user.addresses, "Addresses fetched successfully"))
 })
 
 // POST /api/v1/users/addresses
@@ -304,17 +408,14 @@ const addAddress = asyncHandler(async (req, res) => {
     } = req.body
 
     if (!fullName || !phone || !street || !city || !province) {
-        throw new ApiError(
-            400,
-            "fullName, phone, street, city and province are required"
-        )
+        throw new ApiError(400, "fullName, phone, street, city aur province required hain")
     }
 
     const user = await User.findById(req.user._id)
     if (!user) throw new ApiError(404, "User not found")
 
     if (user.addresses.length >= 5) {
-        throw new ApiError(400, "Maximum 5 addresses allowed")
+        throw new ApiError(400, "Maximum 5 addresses allowed hain")
     }
 
     // Agar isDefault true hai toh baaki sab false karo
@@ -331,20 +432,16 @@ const addAddress = asyncHandler(async (req, res) => {
         street,
         city,
         province,
-        postalCode,
-        country:   country || "Pakistan",
-        isDefault: shouldBeDefault
+        postalCode: postalCode || "",
+        country:    country    || "Pakistan",
+        isDefault:  shouldBeDefault
     })
 
     await user.save()
 
     return res
         .status(201)
-        .json(new ApiResponse(
-            201,
-            user.addresses,
-            "Address added successfully"
-        ))
+        .json(new ApiResponse(201, user.addresses, "Address added successfully"))
 })
 
 // PATCH /api/v1/users/addresses/:addressId
@@ -361,6 +458,7 @@ const updateAddress = asyncHandler(async (req, res) => {
     const address = user.addresses.id(req.params.addressId)
     if (!address) throw new ApiError(404, "Address not found")
 
+    // Agar isDefault true hai toh baaki sab false karo
     if (isDefault) {
         user.addresses.forEach(addr => (addr.isDefault = false))
     }
@@ -378,11 +476,7 @@ const updateAddress = asyncHandler(async (req, res) => {
 
     return res
         .status(200)
-        .json(new ApiResponse(
-            200,
-            user.addresses,
-            "Address updated successfully"
-        ))
+        .json(new ApiResponse(200, user.addresses, "Address updated successfully"))
 })
 
 // DELETE /api/v1/users/addresses/:addressId
@@ -396,7 +490,7 @@ const deleteAddress = asyncHandler(async (req, res) => {
     const wasDefault = address.isDefault
     address.deleteOne()
 
-    // Agar default address delete hua toh pehle wale ko default banao
+    // Agar default delete hua toh pehle wale ko default banao
     if (wasDefault && user.addresses.length > 0) {
         user.addresses[0].isDefault = true
     }
@@ -405,11 +499,7 @@ const deleteAddress = asyncHandler(async (req, res) => {
 
     return res
         .status(200)
-        .json(new ApiResponse(
-            200,
-            user.addresses,
-            "Address deleted successfully"
-        ))
+        .json(new ApiResponse(200, user.addresses, "Address deleted successfully"))
 })
 
 // PATCH /api/v1/users/addresses/:addressId/set-default
@@ -427,11 +517,7 @@ const setDefaultAddress = asyncHandler(async (req, res) => {
 
     return res
         .status(200)
-        .json(new ApiResponse(
-            200,
-            user.addresses,
-            "Default address updated"
-        ))
+        .json(new ApiResponse(200, user.addresses, "Default address updated successfully"))
 })
 
 // ─── Exports ──────────────────────────────────────────────────────────────────
@@ -444,6 +530,8 @@ export {
     refreshAccessToken,
     changeUserPassword,
     getCurrentUser,
+    forgotPassword,
+    resetPassword,
     // Profile
     updateProfile,
     // Addresses

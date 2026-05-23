@@ -58,6 +58,9 @@ const orderSchema = new Schema(
             type: Number,
             required: true
         },
+        cancelledAt: {
+        type: Date
+        },
         couponCode: {
             type: String,
             default: ""
@@ -68,7 +71,7 @@ const orderSchema = new Schema(
         },
         paymentMethod: {
             type: String,
-            enum: ["cod", "jazzcash", "easypaisa"],
+            enum: ["cod"],
             default: "cod"
         },
         paymentStatus: {

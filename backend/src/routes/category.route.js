@@ -20,4 +20,6 @@ router.post("/",     verifyJWT, verifyAdmin, upload.single("image"), createCateg
 router.patch("/:id", verifyJWT, verifyAdmin, upload.single("image"), updateCategory)
 router.delete("/:id",verifyJWT, verifyAdmin, deleteCategory)
 
+
+
 export default router
