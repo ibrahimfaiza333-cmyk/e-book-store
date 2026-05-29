@@ -9,8 +9,7 @@ import { HelmetProvider } from "react-helmet-async"
 import { store } from "./store/store"
 import App from "./App"
 import "./index.css"
-import Navbar from "./components/common/Navbar"
-import Footer from "./components/common/Footer"
+
 
 const queryClient = new QueryClient({
     defaultOptions: {
@@ -27,9 +26,8 @@ createRoot(document.getElementById("root")!).render(
             <QueryClientProvider client={queryClient}>
                 <HelmetProvider>
                     <BrowserRouter>
-                        <Navbar/>
+                        
                         <App />
-                        <Footer/>
                         <Toaster position="top-right" />
                     </BrowserRouter>
                 </HelmetProvider>

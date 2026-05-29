@@ -1,60 +1,275 @@
+// src/pages/Books.tsx
+import { useState } from "react"
+import { useSearchParams } from "react-router-dom"
+import { useQuery } from "@tanstack/react-query"
+import { Helmet } from "react-helmet-async"
+import { Search, SlidersHorizontal, X } from "lucide-react"
+import api from "../api/axios"
+import BookCard from "../components/books/BooksCard"
+import type{ Book, Category } from "../types"
+import { APP_NAME } from "../utils/constants"
 
 const Books = () => {
-  return (
-    <div>
-      books
-      Lorem ipsum dolor sit amet consectetur adipisicing elit. Atque saepe perspiciatis dignissimos error fugiat debitis? Natus explicabo ipsum fugiat quisquam error perspiciatis debitis. Iure qui cupiditate facere porro sit vitae?
-      Optio quaerat aliquid sunt repellendus placeat perferendis deleniti non, porro ad quo sed. Ut dicta dolorem nesciunt distinctio nam. Rem asperiores facilis laborum harum nihil culpa placeat corrupti delectus dolore.
-      Maiores dicta fugiat ut doloremque praesentium in facere voluptates. Obcaecati aliquid in officia et quos consequuntur iusto quam fugit laborum quisquam hic harum vel molestias, quo maxime dolorem. A, ipsam.
-      Quia, impedit adipisci culpa exercitationem saepe accusamus quas id dolorem ratione sapiente, aperiam tempore voluptate mollitia voluptatem. Dignissimos sint temporibus consequuntur dicta quidem animi rem repudiandae, laboriosam, dolorem eum nisi.
-      At earum aspernatur eos ex eligendi, obcaecati sit officia dignissimos provident alias assumenda dolore commodi? Perspiciatis provident ducimus repellendus adipisci quaerat odio illum molestias impedit fugit, dignissimos tempora, aspernatur omnis.
-      Debitis asperiores laborum, sunt fuga eius odit ipsa voluptates magni! Impedit ullam architecto exercitationem velit saepe officiis rem perferendis laborum ducimus? Reiciendis tempore, odio dolorem animi commodi necessitatibus dolorum quam.
-      Illum, dignissimos! Recusandae est velit reprehenderit tenetur quaerat, pariatur odit. Ratione ipsa incidunt fugiat distinctio corporis dolores enim atque officia nostrum mollitia exercitationem omnis quibusdam sequi corrupti et, quasi modi.
-      Nobis quod natus recusandae molestias, eum expedita aliquid harum cupiditate mollitia necessitatibus. Eos, necessitatibus laudantium placeat nemo, et assumenda vel impedit facilis vero voluptatem magni commodi beatae error eius officia.
-      Hic, eaque repudiandae. Ipsam cupiditate molestias dolores repellat consequatur facere rem quibusdam error sed labore, voluptas dolorem, qui similique nostrum quam quae officia explicabo tempora dolore rerum molestiae beatae? Sequi!
-      Itaque eum consequatur autem illo eligendi aspernatur voluptate cupiditate, animi at quis ipsa necessitatibus vitae officiis iure harum architecto, eos fugiat corporis quo eaque iste quasi incidunt! Ipsum, labore est.
-      Ipsa earum sit molestiae saepe rerum commodi, similique perspiciatis iusto, distinctio harum enim dignissimos nostrum minus doloribus nihil vitae, architecto corrupti neque? Delectus ea, unde reiciendis suscipit quos modi exercitationem?
-      Sapiente eligendi voluptates pariatur aliquam molestias amet accusamus, ipsa enim quidem consectetur saepe perspiciatis architecto, suscipit hic totam labore adipisci facilis consequatur obcaecati sed inventore ab! Natus nisi beatae minima.
-      Nobis alias odio perferendis laborum, cupiditate officiis rerum! Labore atque deserunt modi enim similique delectus aperiam nulla, maxime culpa reprehenderit voluptatem eligendi eos ratione. Deleniti perspiciatis nesciunt enim ea nulla.
-      Explicabo ab similique, inventore placeat laudantium expedita unde ex corporis perspiciatis ullam esse quaerat ipsam ipsa reiciendis quo eveniet aperiam veritatis dolor iste eius voluptas, tempore officia repudiandae! Consectetur, suscipit.
-      Voluptates nobis, incidunt itaque rem error maiores, repudiandae molestias tempora quis aperiam at et animi aspernatur sint. Amet est earum nulla dolorum unde laboriosam, fugiat incidunt natus. Ullam, voluptates ea.
-      Quos, eius perferendis beatae tempora eaque laudantium quis nemo explicabo vel eos nobis minima ducimus, illum quae quibusdam. Ex praesentium excepturi facilis esse est mollitia, optio minus similique deserunt sint?
-      Aut, dolor cumque dolores necessitatibus voluptate quaerat facilis expedita laudantium, quo totam repudiandae voluptas nesciunt sint fuga libero voluptates vitae eius molestias laboriosam! Porro voluptas ratione nisi, fugiat accusamus quidem.
-      Quibusdam inventore sed, ea itaque at ducimus quae fugit commodi incidunt nisi ipsam sapiente, recusandae iste natus officia qui impedit excepturi. Cumque quo, ad dolor velit expedita earum inventore atque.
-      Dolorum, consequuntur nisi ea molestiae reiciendis illo harum odit officia assumenda sunt esse facere? Alias, illo iste vel ipsum officiis sit esse voluptate quam impedit sapiente minima accusantium dicta cumque!
-      Asperiores alias illo nostrum temporibus, laboriosam cum quisquam tempora maxime hic, voluptatibus quae natus explicabo similique sed optio quasi sunt sequi necessitatibus dolorum! Quo repudiandae, eaque optio error reprehenderit tempora.
-      Maiores possimus corporis illum esse deserunt! Ad minus libero quos consectetur architecto suscipit molestias eius voluptatum est ducimus reiciendis, non, rem veritatis! Placeat illo, in cupiditate velit officia qui natus.
-      Nobis enim doloribus recusandae aliquam eveniet? Excepturi beatae, pariatur eum commodi sint nemo. Quisquam, similique consequuntur rerum maiores eius aperiam deserunt repellat quos dolores porro, iusto quae excepturi, delectus ipsum.
-      Ex error nisi nobis inventore dicta esse optio quasi, veritatis, expedita, maxime ipsam ipsum? Tempore qui nihil saepe, molestias beatae delectus. Consequuntur perspiciatis neque, blanditiis debitis quia vero nulla aliquid.
-      Commodi libero nulla asperiores explicabo veritatis unde, distinctio quia natus adipisci, quisquam deserunt nesciunt quo iusto! Voluptatem explicabo aperiam cupiditate molestias cum sed animi voluptatum optio commodi velit, non nemo.
-      Doloremque repellendus similique, incidunt quasi consequatur tenetur voluptas mollitia asperiores expedita ipsam facilis magnam ex in sunt corrupti, eaque officia quidem optio, consequuntur error vero excepturi! Temporibus suscipit vel animi.
-      Possimus, quaerat, laboriosam tempora minima corrupti magni perferendis officia laborum optio obcaecati repellendus totam, alias sapiente quis? Iste nam modi, maiores quam praesentium dolores inventore necessitatibus totam ipsum, tenetur animi.
-      Qui laudantium voluptatem non deleniti pariatur error ipsam, totam, corporis aliquam fugiat voluptate illum! Alias, incidunt. Ducimus numquam sapiente reprehenderit nostrum porro delectus recusandae, eum magnam nihil consequuntur nisi laborum?
-      Libero sed autem fuga, incidunt vitae at placeat repellat temporibus quasi nisi. Iure consequuntur architecto nulla ex? Neque, aliquam, impedit deleniti quibusdam similique quaerat, vel fuga illo molestias hic a!
-      Fugit et sit modi quae molestias? Eligendi quibusdam voluptatum rem quod aperiam natus dolorum cumque inventore? Reiciendis excepturi et minima? Et culpa numquam corporis, fuga quibusdam eum voluptatum. Tenetur, ipsam?
-      Earum eaque et voluptatem porro expedita veniam natus asperiores! Eaque quis laudantium alias neque nulla necessitatibus. Rem, molestiae rerum ad reiciendis exercitationem neque suscipit temporibus, labore, totam quo deleniti quos?
-      Dicta inventore temporibus est esse totam pariatur ducimus suscipit eveniet necessitatibus, id aliquam sint consectetur sed numquam perspiciatis. Sunt omnis cum tempore libero explicabo facilis quidem officiis voluptas accusamus cupiditate.
-      Exercitationem aperiam sapiente voluptatem alias nulla rerum obcaecati harum, sint eligendi eum? Eum omnis, dicta eos molestias velit ullam officia beatae. Hic, molestiae tenetur sint ratione at laboriosam provident laudantium.
-      Corrupti, maiores magnam! Quo autem dicta earum! Dicta, incidunt quaerat. Libero quidem asperiores itaque saepe incidunt dolore vel commodi at! Necessitatibus magni quisquam nemo! Omnis reprehenderit architecto accusamus id autem.
-      Nam in ipsam, laboriosam molestiae vitae repellendus praesentium labore at velit ut, odio sed! Amet, in. Reiciendis asperiores voluptate saepe nam, maiores esse dolore cumque ratione laborum id ipsum atque.
-      Eos, nobis dolor commodi fuga alias fugiat vero! Officia, itaque! Repellat in laborum quo eaque culpa, obcaecati voluptate incidunt sint dolorum ipsam perferendis, adipisci voluptatem similique rem. Repellendus, quibusdam neque?
-      A mollitia perferendis harum minima ut quas eligendi aperiam esse. Maiores nostrum provident a numquam modi cupiditate in rem. Tempora quo quos hic officia! Vero sed aliquid quisquam at laboriosam?
-      Ullam in fuga iusto perferendis non aspernatur distinctio dolores ratione officiis quasi magnam consectetur ipsa, necessitatibus reiciendis accusantium amet impedit deleniti quas consequatur rem quos, reprehenderit culpa maxime libero! Corporis.
-      Cumque aperiam asperiores molestias culpa aliquam eos molestiae possimus tenetur! Error, accusamus provident? Atque a cupiditate similique cumque aliquid nam sint laboriosam quia magnam? Placeat fugit incidunt modi libero dolores.
-      Itaque, provident voluptatibus facilis, earum quaerat architecto harum nihil repudiandae ea cupiditate eius fugiat. Vitae, beatae. Error perspiciatis, ipsam fuga architecto aliquid ipsa inventore, suscipit nihil voluptates magni, accusantium quo.
-      Nulla quisquam accusamus voluptatibus vero odio, pariatur ipsum, quasi eius asperiores, iusto modi. Neque ducimus dolore, dolorem aperiam veritatis, quis, ad voluptates quas tempora nulla dicta ratione aliquam id quibusdam.
-      Deleniti repellat saepe aut nemo praesentium? Quia id veniam commodi iusto quo vel! Error laborum perferendis adipisci magnam recusandae. Dignissimos quae corporis atque explicabo iure reprehenderit quis pariatur ipsum culpa.
-      Perspiciatis, ipsa natus deserunt nihil nobis atque, autem quidem eligendi earum harum deleniti minima cumque. Ut magnam veritatis voluptatibus, aut facilis sit qui quaerat est ullam blanditiis, quia ex natus?
-      Nulla debitis sunt perspiciatis? Distinctio nemo aut esse at, explicabo fugit! Doloremque ea, amet facilis, earum et ducimus voluptas harum laboriosam saepe animi repudiandae modi ab fuga, laborum distinctio soluta!
-      Sit maxime itaque repellat modi ex quia doloribus illo nisi cupiditate consectetur, accusamus temporibus amet magnam, nobis obcaecati veritatis necessitatibus consequuntur quos architecto provident harum impedit. Hic ratione corporis cum.
-      Itaque voluptate eaque neque voluptatum pariatur, nisi iusto explicabo corporis, voluptatibus dolorem earum hic alias rerum optio illum exercitationem id aspernatur nobis perferendis porro nihil. Dolore officiis architecto error fugiat!
-      Cupiditate, eligendi quod? A soluta, temporibus maxime dolor sed id quod eveniet recusandae ad nam, enim eligendi commodi doloribus, atque aut? Earum consequatur alias mollitia rem quae minima distinctio quibusdam.
-      Necessitatibus itaque ipsa ex quaerat dolorum vel accusantium voluptatem rerum? Corporis voluptates ducimus facilis voluptatibus dolorum, explicabo ad in, sed suscipit illum rem tempore facere aperiam laborum ullam! Corporis, aliquam?
-      Voluptatum distinctio perferendis voluptates esse culpa quam enim iure ipsum expedita dolores possimus adipisci magni ea officia labore sunt doloremque reprehenderit est eius ullam, libero vel? Eum facere maiores voluptatibus.
-      Aliquid officiis itaque quia fugiat tempore eum error, quos non, dolorem voluptatem blanditiis eveniet impedit doloremque necessitatibus corporis delectus quam ab harum omnis exercitationem earum nesciunt sapiente. Itaque, rerum voluptatem.
-      Fuga voluptatibus sit ducimus ipsam fugiat, sint, aut sunt nisi similique perspiciatis delectus natus iure ab eligendi. Soluta incidunt recusandae cum magni provident autem, eius ut corrupti, ducimus veniam repellendus!
-    </div>
-  )
+    const [searchParams, setSearchParams] = useSearchParams()
+    const [search,    setSearch]    = useState(searchParams.get("search") || "")
+    const [category,  setCategory]  = useState(searchParams.get("category") || "")
+    const [language,  setLanguage]  = useState("")
+    const [sortBy,    setSortBy]    = useState("createdAt")
+    const [sortOrder, setSortOrder] = useState("desc")
+    const [page,      setPage]      = useState(1)
+    const [showFilter, setShowFilter] = useState(false)
+
+    const limit = 12
+
+    
+    // Books query
+    const { data, isLoading } = useQuery({
+        queryKey: ["books", search, category, language, sortBy, sortOrder, page],
+        queryFn: async () => {
+            const params = new URLSearchParams()
+            if (search)    params.set("search",    search)
+            if (category)  params.set("category",  category)
+            if (language)  params.set("language",  language)
+            params.set("sortBy",    sortBy)
+            params.set("sortOrder", sortOrder)
+            params.set("page",      String(page))
+            params.set("limit",     String(limit))
+            const res = await api.get(`/books?${params}`)
+            return res.data.data
+        }
+    })
+
+    // Categories query
+    const { data: categories } = useQuery({
+        queryKey: ["categories"],
+        queryFn: async () => {
+            const res = await api.get("/categories")
+            return res.data.data as Category[]
+        }
+    })
+
+    const books: Book[]  = data?.books      || []
+    const total: number  = data?.pagination?.total      || 0
+    const totalPages     = data?.pagination?.totalPages || 1
+
+    const handleSearch = (e: React.FormEvent) => {
+        e.preventDefault()
+        setPage(1)
+        setSearchParams(search ? { search } : {})
+    }
+
+    const clearFilters = () => {
+        setSearch("")
+        setCategory("")
+        setLanguage("")
+        setSortBy("createdAt")
+        setSortOrder("desc")
+        setPage(1)
+        setSearchParams({})
+    }
+
+    return (
+        <>
+            <Helmet>
+                <title>All Books - {APP_NAME}</title>
+            </Helmet>
+
+            <div className="w-full min-h-screen bg-[#FFFBF5]">
+                <div className="w-full max-w-7xl mx-auto px-6 py-8">
+
+                    {/* Header */}
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+                        <div>
+                            <h1 className="text-2xl font-bold text-gray-800">
+                                All Books
+                            </h1>
+                            <p className="text-sm text-gray-500 mt-1">
+                                {total} books available
+                            </p>
+                        </div>
+
+                        {/* Search + Filter */}
+                        <div className="flex gap-3">
+                            <form
+                                onSubmit={handleSearch}
+                                className="flex items-center bg-white border border-gray-200 rounded-xl px-4 py-2.5 gap-2 flex-1 md:w-64"
+                            >
+                                <Search size={16} className="text-gray-400" />
+                                <input
+                                    type="text"
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    placeholder="Search books..."
+                                    className="outline-none text-sm flex-1 bg-transparent"
+                                />
+                                {search && (
+                                    <button
+                                        type="button"
+                                        onClick={() => { setSearch(""); setPage(1) }}
+                                    >
+                                        <X size={14} className="text-gray-400" />
+                                    </button>
+                                )}
+                            </form>
+
+                            <button
+                                onClick={() => setShowFilter(!showFilter)}
+                                className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 hover:border-orange-400 transition-colors"
+                            >
+                                <SlidersHorizontal size={16} />
+                                Filters
+                            </button>
+                        </div>
+                    </div>
+
+                    {/* Filters Panel */}
+                    {showFilter && (
+                        <div className="bg-white rounded-2xl border border-gray-100 p-6 mb-6 grid grid-cols-2 md:grid-cols-4 gap-4">
+
+                            {/* Category */}
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-xs font-medium text-gray-600 uppercase">
+                                    Category
+                                </label>
+                                <select
+                                    value={category}
+                                    onChange={(e) => { setCategory(e.target.value); setPage(1) }}
+                                    className="border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-orange-400"
+                                >
+                                    <option value="">All Categories</option>
+                                    {categories?.map(cat => (
+                                        <option key={cat._id} value={cat._id}>
+                                            {cat.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Language */}
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-xs font-medium text-gray-600 uppercase">
+                                    Language
+                                </label>
+                                <select
+                                    value={language}
+                                    onChange={(e) => { setLanguage(e.target.value); setPage(1) }}
+                                    className="border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-orange-400"
+                                >
+                                    <option value="">All Languages</option>
+                                    <option value="English">English</option>
+                                    <option value="Urdu">Urdu</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+
+                            {/* Sort By */}
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-xs font-medium text-gray-600 uppercase">
+                                    Sort By
+                                </label>
+                                <select
+                                    value={sortBy}
+                                    onChange={(e) => { setSortBy(e.target.value); setPage(1) }}
+                                    className="border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-orange-400"
+                                >
+                                    <option value="createdAt">Latest</option>
+                                    <option value="price">Price</option>
+                                    <option value="ratingsAverage">Rating</option>
+                                </select>
+                            </div>
+
+                            {/* Sort Order */}
+                            <div className="flex flex-col gap-1.5">
+                                <label className="text-xs font-medium text-gray-600 uppercase">
+                                    Order
+                                </label>
+                                <select
+                                    value={sortOrder}
+                                    onChange={(e) => { setSortOrder(e.target.value); setPage(1) }}
+                                    className="border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none focus:border-orange-400"
+                                >
+                                    <option value="desc">High to Low</option>
+                                    <option value="asc">Low to High</option>
+                                </select>
+                            </div>
+
+                            {/* Clear */}
+                            <button
+                                onClick={clearFilters}
+                                className="text-sm text-red-500 hover:text-red-600 text-left"
+                            >
+                                Clear All Filters
+                            </button>
+                        </div>
+                    )}
+
+                    {/* Books Grid */}
+                    {isLoading ? (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                            {[...Array(12)].map((_, i) => (
+                                <div
+                                    key={i}
+                                    className="bg-white rounded-2xl animate-pulse aspect-3/4"
+                                />
+                            ))}
+                        </div>
+                    ) : books.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-20 gap-4">
+                            <p className="text-4xl">📚</p>
+                            <p className="text-gray-500 text-lg">No books found</p>
+                            <button
+                                onClick={clearFilters}
+                                className="text-orange-500 text-sm hover:text-orange-600"
+                            >
+                                Clear filters
+                            </button>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                            {books.map(book => (
+                                <BookCard key={book._id} book={book} />
+                            ))}
+                        </div>
+                    )}
+
+                    {/* Pagination */}
+                    {totalPages > 1 && (
+                        <div className="flex justify-center items-center gap-2 mt-10">
+                            <button
+                                onClick={() => setPage(p => Math.max(1, p - 1))}
+                                disabled={page === 1}
+                                className="px-4 py-2 rounded-xl border border-gray-200 text-sm disabled:opacity-50 hover:border-orange-400 transition-colors"
+                            >
+                                Previous
+                            </button>
+
+                            {[...Array(totalPages)].map((_, i) => (
+                                <button
+                                    key={i}
+                                    onClick={() => setPage(i + 1)}
+                                    className={`w-9 h-9 rounded-xl text-sm font-medium transition-colors
+                                        ${page === i + 1
+                                            ? "bg-orange-500 text-white"
+                                            : "border border-gray-200 hover:border-orange-400"
+                                        }`}
+                                >
+                                    {i + 1}
+                                </button>
+                            ))}
+
+                            <button
+                                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                                disabled={page === totalPages}
+                                className="px-4 py-2 rounded-xl border border-gray-200 text-sm disabled:opacity-50 hover:border-orange-400 transition-colors"
+                            >
+                                Next
+                            </button>
+                        </div>
+                    )}
+                </div>
+            </div>
+        </>
+    )
 }
 
 export default Books
