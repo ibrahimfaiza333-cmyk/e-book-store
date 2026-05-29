@@ -1,19 +1,10 @@
 // src/components/home/Bestsellers.tsx
-import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
 import { ChevronRight } from "lucide-react"
-import api from "../../api/axios"
+import { useBestsellers } from "../../hooks/useBooks"
 import BookCard from "../books/BooksCard"
-import type{ Book } from "../../types"
-
 const Bestsellers = () => {
-    const { data: books, isLoading } = useQuery({
-        queryKey: ["bestsellers"],
-        queryFn: async () => {
-            const res = await api.get("/books/bestsellers")
-            return res.data.data as Book[]
-        }
-    })
+    const { data: books, isLoading } = useBestsellers()
 
     if (isLoading) {
         return (

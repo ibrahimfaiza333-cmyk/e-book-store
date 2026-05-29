@@ -1,14 +1,13 @@
 // src/pages/OrderDetail.tsx
 import { useState } from "react"
 import { useParams, Link } from "react-router-dom"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Helmet } from "react-helmet-async"
 import { ArrowLeft, MapPin, Loader2 } from "lucide-react"
-import api from "../api/axios"
+import PageSpinner from "../components/common/PageSpinner"
+import { useOrderDetail, useOrders } from "../hooks/useOrders"
+import { toastApiError } from "../lib/api-error"
 import toast from "react-hot-toast"
-import type { Order } from "../types"
 import { APP_NAME } from "../utils/constants"
-import axios from "axios"
 const statusColors: Record<string, string> = {
     pending:    "bg-yellow-100 text-yellow-700",
     confirmed:  "bg-blue-100 text-blue-700",
@@ -28,35 +27,19 @@ const trackingSteps = [
 
 const OrderDetail = () => {
     const { id }       = useParams()
-    const queryClient  = useQueryClient()
+    const { cancelOrder } = useOrders()
     const [cancelling, setCancelling] = useState(false)
 
-    const { data: order, isLoading } = useQuery({
-        queryKey: ["order", id],
-        queryFn:  async () => {
-            const res = await api.get(`/orders/${id}`)
-            return res.data.data as Order
-        }
-    })
+    const { data: order, isLoading } = useOrderDetail(id)
 
     const handleCancel = async () => {
         if (!confirm("Are you sure you want to cancel this order?")) return
         try {
             setCancelling(true)
-            await api.patch(`/orders/${id}/cancel`, {
-                cancelReason: "Cancelled by user"
-            })
-            queryClient.invalidateQueries({ queryKey: ["order", id] })
+            await cancelOrder(id!, { cancelReason: "Cancelled by user" })
             toast.success("Order cancelled!")
         } catch (error: unknown) {
-          if (axios.isAxiosError(error)) {
-                toast.error(
-                    error.response?.data?.message ||
-                    "Failed to send reset email"
-                )
-            } else {
-                toast.error("Something went wrong")
-            }
+            toastApiError(error, "Failed to cancel order")
         } finally {
             setCancelling(false)
         }
@@ -66,13 +49,7 @@ const OrderDetail = () => {
         s => s.step === order?.orderStatus
     )
 
-    if (isLoading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--background)" }}>
-                <div className="w-10 h-10 border-4 border-orange-500 border-t-transparent rounded-full animate-spin" />
-            </div>
-        )
-    }
+    if (isLoading) return <PageSpinner />
 
     if (!order) return null
 

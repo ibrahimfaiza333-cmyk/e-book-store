@@ -1,12 +1,12 @@
 // src/pages/Books.tsx
 import { useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
 import { Helmet } from "react-helmet-async"
 import { Search, SlidersHorizontal, X } from "lucide-react"
-import api from "../api/axios"
+import { useBooksList } from "../hooks/useBooks"
+import { useCategories } from "../hooks/useCategories"
 import BookCard from "../components/books/BooksCard"
-import type{ Book, Category } from "../types"
+import type{ Book } from "../types"
 import { APP_NAME } from "../utils/constants"
 
 const Books = () => {
@@ -22,31 +22,11 @@ const Books = () => {
     const limit = 12
 
     
-    // Books query
-    const { data, isLoading } = useQuery({
-        queryKey: ["books", search, category, language, sortBy, sortOrder, page],
-        queryFn: async () => {
-            const params = new URLSearchParams()
-            if (search)    params.set("search",    search)
-            if (category)  params.set("category",  category)
-            if (language)  params.set("language",  language)
-            params.set("sortBy",    sortBy)
-            params.set("sortOrder", sortOrder)
-            params.set("page",      String(page))
-            params.set("limit",     String(limit))
-            const res = await api.get(`/books?${params}`)
-            return res.data.data
-        }
-    })
+    const { data, isLoading } = useBooksList(
+        search, category, language, sortBy, sortOrder, page, limit
+    )
 
-    // Categories query
-    const { data: categories } = useQuery({
-        queryKey: ["categories"],
-        queryFn: async () => {
-            const res = await api.get("/categories")
-            return res.data.data as Category[]
-        }
-    })
+    const { data: categories } = useCategories()
 
     const books: Book[]  = data?.books      || []
     const total: number  = data?.pagination?.total      || 0

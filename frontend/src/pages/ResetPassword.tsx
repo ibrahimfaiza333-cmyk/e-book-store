@@ -10,9 +10,8 @@ import {
     Loader2,
 } from "lucide-react"
 
-import axios from "axios"
-
-import api from "../api/axios"
+import { useAuth } from "../hooks/useAuth"
+import { getApiErrorMessage } from "../lib/api-error"
 import toast from "react-hot-toast"
 
 interface ResetForm {
@@ -28,6 +27,7 @@ const ResetPassword = () => {
 
     const { token } = useParams()
     const navigate = useNavigate()
+    const { resetPassword } = useAuth()
 
     const {
         register,
@@ -42,24 +42,13 @@ const ResetPassword = () => {
         try {
             setLoading(true)
 
-            await api.post(`/users/reset-password/${token}`, {
-                newPassword: data.newPassword,
-            })
+            await resetPassword(token!, { newPassword: data.newPassword })
 
             toast.success("Password reset successful!")
             navigate("/login")
 
         } catch (error: unknown) {
-
-            if (axios.isAxiosError(error)) {
-                toast.error(
-                    error.response?.data?.message ||
-                    "Reset failed!"
-                )
-            } else {
-                toast.error("Something went wrong")
-            }
-
+            toast.error(getApiErrorMessage(error, "Reset failed!"))
         } finally {
             setLoading(false)
         }

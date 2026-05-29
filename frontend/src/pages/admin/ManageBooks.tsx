@@ -10,12 +10,22 @@ import {
     Trash2, ToggleLeft, ToggleRight, Loader2
 } from "lucide-react"
 import { useForm } from "react-hook-form"
-import api from "../../api/axios"
+import {
+    createBook,
+    updateBook,
+    deleteBook,
+} from "../../api/books.api"
+import { getCategories } from "../../api/categories.api"
+import {
+    getAdminBooks,
+    toggleBookActive,
+} from "../../api/admin.api"
+import { getApiErrorMessage } from "../../lib/api-error"
+import { queryKeys } from "../../lib/query-keys"
 import AdminLayout from "../../components/admin/AdminLayout"
 import toast from "react-hot-toast"
-import type { Book, Category } from "../../types"
+import type { Book } from "../../types"
 import { APP_NAME } from "../../utils/constants"
-import axios from "axios"
 interface BookForm {
     title:         string
     description:   string
@@ -45,25 +55,14 @@ const ManageBooks = () => {
 
     // Books
     const { data, isLoading } = useQuery({
-        queryKey: ["adminBooks", search, page],
-        queryFn:  async () => {
-            const params = new URLSearchParams({
-                page:   String(page),
-                limit:  "10",
-                search: search
-            })
-            const res = await api.get(`/admin/books?${params}`)
-            return res.data.data
-        }
+        queryKey: queryKeys.adminBooks(search, page),
+        queryFn: () => getAdminBooks(page, 10, search),
     })
 
     // Categories
     const { data: categories } = useQuery({
-        queryKey: ["categories"],
-        queryFn:  async () => {
-            const res = await api.get("/categories")
-            return res.data.data as Category[]
-        }
+        queryKey: queryKeys.categories,
+        queryFn: getCategories,
     })
 
     const books:      Book[]  = data?.books      || []
@@ -97,22 +96,17 @@ const ManageBooks = () => {
         try {
             setLoading(true)
             if (editBook) {
-                await api.patch(`/books/${editBook._id}`, data)
+                await updateBook(editBook._id, data)
                 toast.success("Book updated!")
             } else {
-                await api.post("/books", data)
+                await createBook(data)
                 toast.success("Book added!")
             }
-            queryClient.invalidateQueries({ queryKey: ["adminBooks"] })
+            queryClient.invalidateQueries({ queryKey: queryKeys.adminBooksRoot })
             setShowModal(false)
             reset()
         } catch (error: unknown) {
-          if(axios.isAxiosError(error)){
-            toast.error(error.response?.data?.message||"failed")
-
-          }else{
-            toast.error("something went wrong")
-          }
+            toast.error(getApiErrorMessage(error, "failed"))
         } finally {
             setLoading(false)
         }
@@ -122,8 +116,8 @@ const ManageBooks = () => {
         if (!confirm("Delete this book?")) return
         try {
             setDeleteId(id)
-            await api.delete(`/books/${id}`)
-            queryClient.invalidateQueries({ queryKey: ["adminBooks"] })
+            await deleteBook(id)
+            queryClient.invalidateQueries({ queryKey: queryKeys.adminBooksRoot })
             toast.success("Book deleted!")
         } catch {
             toast.error("Failed!")
@@ -134,8 +128,8 @@ const ManageBooks = () => {
 
     const handleToggle = async (id: string) => {
         try {
-            await api.patch(`/admin/books/${id}/toggle-active`)
-            queryClient.invalidateQueries({ queryKey: ["adminBooks"] })
+            await toggleBookActive(id)
+            queryClient.invalidateQueries({ queryKey: queryKeys.adminBooksRoot })
             toast.success("Status updated!")
         } catch {
             toast.error("Failed!")

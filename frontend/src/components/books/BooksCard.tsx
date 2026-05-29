@@ -2,21 +2,21 @@
 import { Link } from "react-router-dom"
 import { Heart, ShoppingCart } from "lucide-react"
 import type { Book } from "../../types"
-import api from "../../api/axios"
+import { useCart } from "../../hooks/useCart"
+import { useWishlist } from "../../hooks/useWishlist"
+import { getDiscountPercent } from "../../lib/book"
+import { toastApiError } from "../../lib/api-error"
 import toast from "react-hot-toast"
-import { useAppSelector, useAppDispatch } from "../../store/hooks"
-import { setCart } from "../../store/slices/cartSlice"
-import axios from "axios"
+import { useAppSelector } from "../../store/hooks"
 interface Props {
     book: Book
 }
 
 const BookCard = ({ book }: Props) => {
-    const dispatch               = useAppDispatch()
-    const { isLoggedIn }         = useAppSelector(state => state.auth)
-    const discountPercent        = Math.round(
-        ((book.originalPrice - book.price) / book.originalPrice) * 100
-    )
+    const { isLoggedIn } = useAppSelector(state => state.auth)
+    const { addToCart }     = useCart()
+    const { addToWishlist } = useWishlist()
+    const discountPercent = getDiscountPercent(book.originalPrice, book.price)
 
     const handleAddToCart = async (e: React.MouseEvent) => {
         e.preventDefault()
@@ -25,18 +25,11 @@ const BookCard = ({ book }: Props) => {
             return
         }
         try {
-            const res = await api.post("/cart/add", {
-                bookId:   book._id,
-                quantity: 1
-            })
-            dispatch(setCart(res.data.data))
+            await addToCart({ bookId: book._id, quantity: 1 })
             toast.success("Added to cart!")
         } catch (error: unknown) {
-if (axios.isAxiosError(error)) {
-    toast.error(error.response?.data?.message || "Failed!")
-} else {
-    toast.error("Something went wrong!")
-}        }
+            toastApiError(error, "Failed!")
+        }
     }
 
     const handleWishlist = async (e: React.MouseEvent) => {
@@ -46,15 +39,11 @@ if (axios.isAxiosError(error)) {
             return
         }
         try {
-            await api.post(`/wishlist/${book._id}`)
+            await addToWishlist(book._id)
             toast.success("Added to wishlist!")
         } catch (error: unknown) {
-    if (axios.isAxiosError(error)) {
-        toast.error(error.response?.data?.message || "Failed!")
-    } else {
-        toast.error("Something went wrong!")
-    }
-       }
+            toastApiError(error, "Failed!")
+        }
     }
 
     return (

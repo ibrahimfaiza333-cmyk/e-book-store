@@ -3,9 +3,8 @@ import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { useForm } from "react-hook-form"
 import { Eye, EyeOff, BookOpen, Loader2 } from "lucide-react"
-import { useAppDispatch } from "../store/hooks"
-import { setCredentials } from "../store/slices/authSlice"
-import api from "../api/axios"
+import { useAuth } from "../hooks/useAuth"
+import { getApiErrorMessage } from "../lib/api-error"
 import toast from "react-hot-toast"
 import { APP_NAME } from "../utils/constants"
 
@@ -18,7 +17,7 @@ const Login = () => {
     const [showPassword, setShowPassword] = useState(false)
     const [loading,      setLoading]      = useState(false)
     const navigate = useNavigate()
-    const dispatch = useAppDispatch()
+    const { login } = useAuth()
 
     const {
         register,
@@ -29,30 +28,11 @@ const Login = () => {
     const onSubmit = async (data: LoginForm) => {
         try {
             setLoading(true)
-            const res = await api.post("/users/login", data)
-            dispatch(setCredentials({
-                user:  res.data.data.user,
-                token: res.data.data.accessToken
-            }))
+            await login(data)
             toast.success("Login successful!")
             navigate("/")
         } catch (err: unknown) {
-            const isErrorWithMessage = (
-                error: unknown
-            ): error is { response: { data: { message: unknown } } } => {
-                if (typeof error !== "object" || error === null) return false
-                const response = (error as Record<string, unknown>)["response"]
-                if (typeof response !== "object" || response === null) return false
-                const data = (response as Record<string, unknown>)["data"]
-                return typeof data === "object" && data !== null && "message" in data
-            }
-
-            const message =
-                isErrorWithMessage(err) &&
-                typeof err.response.data.message === "string"
-                    ? err.response.data.message
-                    : "Login failed!"
-            toast.error(message)
+            toast.error(getApiErrorMessage(err, "Login failed!"))
         } finally {
             setLoading(false)
         }

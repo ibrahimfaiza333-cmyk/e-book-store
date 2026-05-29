@@ -1,19 +1,10 @@
 // src/components/home/FeaturedBooks.tsx
-import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
 import { ChevronRight } from "lucide-react"
-import api from "../../api/axios"
+import { useFeaturedBooks } from "../../hooks/useBooks"
 import BookCard from "../books/BooksCard"
-import type{ Book } from "../../types"
-
 const FeaturedBooks = () => {
-    const { data: books, isLoading } = useQuery({
-        queryKey: ["featuredBooks"],
-        queryFn: async () => {
-            const res = await api.get("/books/featured")
-            return res.data.data as Book[]
-        }
-    })
+    const { data: books, isLoading } = useFeaturedBooks()
 
     if (isLoading) {
         return (

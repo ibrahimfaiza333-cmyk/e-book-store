@@ -1,10 +1,10 @@
 // src/pages/Orders.tsx
 import { useState } from "react"
 import { Link } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
 import { Helmet } from "react-helmet-async"
 import { Package, ChevronRight } from "lucide-react"
-import api from "../api/axios"
+import PageSpinner from "../components/common/PageSpinner"
+import { useOrdersList } from "../hooks/useOrders"
 import type { Order } from "../types"
 import { APP_NAME } from "../utils/constants"
 
@@ -20,24 +20,12 @@ const statusColors: Record<string, string> = {
 const Orders = () => {
     const [page, setPage] = useState(1)
 
-    const { data, isLoading } = useQuery({
-        queryKey: ["orders", page],
-        queryFn:  async () => {
-            const res = await api.get(`/orders?page=${page}&limit=10`)
-            return res.data.data
-        }
-    })
+    const { data, isLoading } = useOrdersList(page)
 
     const orders: Order[] = data?.orders    || []
     const totalPages      = data?.totalPages || 1
 
-    if (isLoading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--background)" }}>
-                <div className="w-10 h-10 border-4 border-orange-500 border-t-transparent rounded-full animate-spin" />
-            </div>
-        )
-    }
+    if (isLoading) return <PageSpinner />
 
     return (
         <>

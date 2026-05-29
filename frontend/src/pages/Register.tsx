@@ -3,10 +3,9 @@ import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { useForm } from "react-hook-form"
 import { Eye, EyeOff, BookOpen, Loader2 } from "lucide-react"
-import axios from "axios"
 import toast from "react-hot-toast"
-
-import api from "../api/axios"
+import { useAuth } from "../hooks/useAuth"
+import { getApiErrorMessage } from "../lib/api-error"
 import { APP_NAME } from "../utils/constants"
 
 interface RegisterForm {
@@ -28,6 +27,7 @@ const Register = () => {
     const [loading, setLoading] = useState(false)
 
     const navigate = useNavigate()
+    const { register: registerUser } = useAuth()
 
     const {
         register,
@@ -42,13 +42,12 @@ const Register = () => {
         try {
             setLoading(true)
 
-            await api.post("/users/register", {
+            await registerUser({
                 fullName: data.fullName,
                 username: data.username,
                 email: data.email,
                 phone: data.phone,
                 password: data.password,
-
                 address: {
                     street: data.street,
                     city: data.city,
@@ -61,13 +60,7 @@ const Register = () => {
             toast.success("Account created successfully!")
             navigate("/login")
         } catch (error: unknown) {
-            if (axios.isAxiosError(error)) {
-                toast.error(
-                    error.response?.data?.message || "Registration failed"
-                )
-            } else {
-                toast.error("Something went wrong")
-            }
+            toast.error(getApiErrorMessage(error, "Registration failed"))
         } finally {
             setLoading(false)
         }

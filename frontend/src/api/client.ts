@@ -1,9 +1,10 @@
 import axios from "axios"
 import type { InternalAxiosRequestConfig } from "axios"
+import type { ApiResponse } from "../types"
 
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL,
-    withCredentials: true
+    withCredentials: true,
 })
 
 api.interceptors.request.use(
@@ -27,5 +28,13 @@ api.interceptors.response.use(
         return Promise.reject(error)
     }
 )
+
+/** Unwraps the standard `{ data: T }` envelope from API responses. */
+export async function unwrapData<T>(
+    request: Promise<{ data: ApiResponse<T> }>
+): Promise<T> {
+    const { data } = await request
+    return data.data
+}
 
 export default api

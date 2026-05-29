@@ -1,49 +1,37 @@
 // src/pages/BookDetail.tsx
 import { useState } from "react"
 import { useParams, Link } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
 import { Helmet } from "react-helmet-async"
 import {
     ShoppingCart, Heart, Star,
     Minus, Plus, ArrowLeft, Loader2
 } from "lucide-react"
-import api from "../api/axios"
-import { useAppSelector, useAppDispatch } from "../store/hooks"
-import { setCart } from "../store/slices/cartSlice"
+import { useBookDetail, useBookReviews } from "../hooks/useBooks"
+import { useCart } from "../hooks/useCart"
+import { useWishlist } from "../hooks/useWishlist"
+import { getDiscountPercent } from "../lib/book"
+import { toastApiError } from "../lib/api-error"
+import { useAppSelector } from "../store/hooks"
 import toast from "react-hot-toast"
-import type{ Book, Review } from "../types"
+import type{ Review } from "../types"
 import { APP_NAME } from "../utils/constants"
-import axios from "axios"
 const BookDetail = () => {
     const { id }       = useParams()
-    const dispatch     = useAppDispatch()
     const { isLoggedIn } = useAppSelector(state => state.auth)
+    const { addToCart }     = useCart()
+    const { addToWishlist } = useWishlist()
     const [quantity,   setQuantity]   = useState(1)
     const [activeImg,  setActiveImg]  = useState(0)
     const [loading,    setLoading]    = useState(false)
 
-    // Book query
-    const { data: book, isLoading } = useQuery({
-        queryKey: ["book", id],
-        queryFn: async () => {
-            const res = await api.get(`/books/${id}`)
-            return res.data.data as Book
-        }
-    })
+    const { data: book, isLoading } = useBookDetail(id)
 
-    // Reviews query
-    const { data: reviewData } = useQuery({
-        queryKey: ["reviews", id],
-        queryFn: async () => {
-            const res = await api.get(`/reviews/${id}`)
-            return res.data.data
-        }
-    })
+    const { data: reviewData } = useBookReviews(id)
 
     const reviews: Review[] = reviewData?.reviews || []
 
     const discountPercent = book
-        ? Math.round(((book.originalPrice - book.price) / book.originalPrice) * 100)
+        ? getDiscountPercent(book.originalPrice, book.price)
         : 0
 
     const handleAddToCart = async () => {
@@ -53,18 +41,11 @@ const BookDetail = () => {
         }
         try {
             setLoading(true)
-            const res = await api.post("/cart/add", {
-                bookId: id,
-                quantity
-            })
-            dispatch(setCart(res.data.data))
+            await addToCart({ bookId: id!, quantity })
             toast.success("Added to cart!")
         } catch (error: unknown) {
-if (axios.isAxiosError(error)) {
-    toast.error(error.response?.data?.message || "Failed!")
-} else {
-    toast.error("Something went wrong!")
-}             } finally {
+            toastApiError(error, "Failed!")
+        } finally {
             setLoading(false)
         }
     }
@@ -75,14 +56,11 @@ if (axios.isAxiosError(error)) {
             return
         }
         try {
-            await api.post(`/wishlist/${id}`)
+            await addToWishlist(id!)
             toast.success("Added to wishlist!")
         } catch (error: unknown) {
-if (axios.isAxiosError(error)) {
-    toast.error(error.response?.data?.message || "Failed!")
-} else {
-    toast.error("Something went wrong!")
-}             }
+            toastApiError(error, "Failed!")
+        }
     }
 
     if (isLoading) {

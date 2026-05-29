@@ -4,9 +4,9 @@ import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Helmet } from "react-helmet-async"
 import { Eye, Loader2 } from "lucide-react"
-import axios from "axios"
-
-import api from "../../api/axios"
+import { getAdminOrders, updateOrderStatus } from "../../api/admin.api"
+import { getApiErrorMessage } from "../../lib/api-error"
+import { queryKeys } from "../../lib/query-keys"
 import AdminLayout from "../../components/admin/AdminLayout"
 import toast from "react-hot-toast"
 
@@ -41,19 +41,9 @@ const ManageOrders = () => {
     const [updating, setUpdating] = useState(false)
 
     const { data, isLoading } = useQuery({
-        queryKey: ["adminOrders", page, filterStatus],
-
-        queryFn: async () => {
-            const params = new URLSearchParams({
-                page: String(page),
-                limit: "10",
-                ...(filterStatus && { orderStatus: filterStatus }),
-            })
-
-            const res = await api.get(`/admin/orders?${params}`)
-
-            return res.data.data
-        },
+        queryKey: queryKeys.adminOrders(page, filterStatus),
+        queryFn: () =>
+            getAdminOrders(page, 10, filterStatus || undefined),
     })
 
     const orders: Order[] = data?.orders || []
@@ -65,29 +55,17 @@ const ManageOrders = () => {
         try {
             setUpdating(true)
 
-            await api.patch(
-                `/admin/orders/${selectedOrder._id}/status`,
-                {
-                    orderStatus: newStatus,
-                }
-            )
+            await updateOrderStatus(selectedOrder._id, newStatus)
 
             queryClient.invalidateQueries({
-                queryKey: ["adminOrders"],
+                queryKey: queryKeys.adminOrdersRoot,
             })
 
             toast.success("Status updated!")
 
             setSelectedOrder(null)
         } catch (error: unknown) {
-            if (axios.isAxiosError(error)) {
-                toast.error(
-                    error.response?.data?.message ||
-                    "Failed to update order status"
-                )
-            } else {
-                toast.error("Something went wrong")
-            }
+            toast.error(getApiErrorMessage(error, "Failed to update order status"))
         } finally {
             setUpdating(false)
         }

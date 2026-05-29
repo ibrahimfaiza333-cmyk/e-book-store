@@ -1,26 +1,26 @@
 // src/pages/Checkout.tsx
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
 import { Helmet } from "react-helmet-async"
 import { useForm } from "react-hook-form"
 import { MapPin, Loader2 } from "lucide-react"
-import api from "../api/axios"
-import { useAppDispatch, useAppSelector } from "../store/hooks"
-import { clearCart } from "../store/slices/cartSlice"
+import { useCart } from "../hooks/useCart"
+import { useOrders } from "../hooks/useOrders"
+import { toastApiError } from "../lib/api-error"
+import { useAppSelector } from "../store/hooks"
 import toast from "react-hot-toast"
 import { APP_NAME } from "../utils/constants"
-import type{ Address, Cart } from "../types"
-import axios from "axios"
+import type{ Address } from "../types"
 interface CheckoutForm {
     note:        string
     couponCode:  string
 }
 
 const Checkout = () => {
-    const dispatch    = useAppDispatch()
-    const navigate    = useNavigate()
-    const { user }    = useAppSelector(state => state.auth)
+    const navigate = useNavigate()
+    const { user } = useAppSelector(state => state.auth)
+    const { cart, clearCart } = useCart()
+    const { validateCoupon, createOrder } = useOrders()
     const [selectedAddress, setSelectedAddress] = useState<string>("")
     const [loading,         setLoading]         = useState(false)
     const [discount,        setDiscount]        = useState(0)
@@ -28,15 +28,6 @@ const Checkout = () => {
 
     const { register, handleSubmit, watch } = useForm<CheckoutForm>()
     const couponCode = watch("couponCode")
-
-    // Cart
-    const { data: cart } = useQuery({
-        queryKey: ["cart"],
-        queryFn:  async () => {
-            const res = await api.get("/cart")
-            return res.data.data as Cart
-        }
-    })
 
     // Addresses from user
     const addresses: Address[] = user?.addresses || []
@@ -50,23 +41,15 @@ const Checkout = () => {
     const handleApplyCoupon = async () => {
         if (!couponCode?.trim()) return
         try {
-            const res = await api.post("/coupons/validate", {
-                code:        couponCode,
-                orderAmount: cart?.totalAmount
+            const result = await validateCoupon({
+                code: couponCode,
+                orderAmount: cart?.totalAmount,
             })
-            setDiscount(res.data.data.discount)
+            setDiscount(result.discount)
             setCouponApplied(true)
             toast.success("Coupon applied!")
         } catch (error: unknown) {
-         if (axios.isAxiosError(error)) {
-                toast.error(
-                    error.response?.data?.message ||
-                    "invalid  coupon !"
-                )
-            } else {
-                toast.error("Something went wrong")
-            }
-
+            toastApiError(error, "invalid  coupon !")
         }
     }
 
@@ -81,7 +64,7 @@ const Checkout = () => {
 
         try {
             setLoading(true)
-            const res = await api.post("/orders", {
+            const order = await createOrder({
                 shippingAddress: {
                     fullName:   address.fullName,
                     phone:      address.phone,
@@ -89,24 +72,17 @@ const Checkout = () => {
                     city:       address.city,
                     province:   address.province,
                     postalCode: address.postalCode,
-                    country:    address.country
+                    country:    address.country,
                 },
                 paymentMethod: "cod",
                 couponCode:    couponApplied ? couponCode : undefined,
-                note:          data.note
+                note:          data.note,
             })
-            dispatch(clearCart())
+            await clearCart({ callApi: false })
             toast.success("Order placed successfully!")
-            navigate(`/orders/${res.data.data._id}`)
-        } catch (error: unknown ) {
-  if (axios.isAxiosError(error)) {
-                toast.error(
-                    error.response?.data?.message ||
-                    "order failed"
-                )
-            } else {
-                toast.error("Something went wrong")
-            }
+            navigate(`/orders/${order._id}`)
+        } catch (error: unknown) {
+            toastApiError(error, "order failed")
         } finally {
             setLoading(false)
         }

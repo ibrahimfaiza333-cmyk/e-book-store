@@ -2,18 +2,15 @@
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { Helmet } from "react-helmet-async"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import type { LucideIcon } from "lucide-react"
 import {
     User, MapPin, Lock,
     Plus, Trash2, Loader2
 } from "lucide-react"
-import api from "../api/axios"
-import { useAppSelector, useAppDispatch } from "../store/hooks"
-import { setCredentials } from "../store/slices/authSlice"
+import { useProfile } from "../hooks/useProfile"
+import { getApiErrorMessage } from "../lib/api-error"
 import toast from "react-hot-toast"
 import { APP_NAME } from "../utils/constants"
-import type{ Address } from "../types"
-import axios from "axios"
 type Tab = "profile" | "addresses" | "password"
 
 interface ProfileForm {
@@ -42,9 +39,15 @@ const Profile = () => {
     const [tab,         setTab]         = useState<Tab>("profile")
     const [loading,     setLoading]     = useState(false)
     const [addingAddr,  setAddingAddr]  = useState(false)
-    const { user }  = useAppSelector(state => state.auth)
-    const dispatch  = useAppDispatch()
-    const queryClient = useQueryClient()
+    const {
+        profile: user,
+        addresses,
+        updateProfile,
+        changePassword,
+        addAddress,
+        deleteAddress,
+        setDefaultAddress,
+    } = useProfile()
 
     // Profile Form
     const { register: regProfile, handleSubmit: handleProfile } = useForm<ProfileForm>({
@@ -72,30 +75,13 @@ const Profile = () => {
 
     const newPass = watchPass("newPassword")
 
-    // Addresses
-    const { data: addresses, refetch: refetchAddr } = useQuery({
-        queryKey: ["addresses"],
-        queryFn:  async () => {
-            const res = await api.get("/users/addresses")
-            return res.data.data as Address[]
-        }
-    })
-
     const onUpdateProfile = async (data: ProfileForm) => {
         try {
             setLoading(true)
-            const res = await api.patch("/users/update-profile", data)
-            dispatch(setCredentials({
-                user:  res.data.data,
-                token: localStorage.getItem("accessToken") || ""
-            }))
+            await updateProfile(data)
             toast.success("Profile updated!")
         } catch (error: unknown) {
-          if(axios.isAxiosError(error)){
-            toast.error(error.response?.data?.message || "Failed!")
-          }else{
-            toast.error("something went wrong")
-          }
+            toast.error(getApiErrorMessage(error, "Failed!"))
         } finally {
             setLoading(false)
         }
@@ -104,14 +90,14 @@ const Profile = () => {
     const onChangePassword = async (data: PasswordForm) => {
         try {
             setLoading(true)
-            await api.post("/users/change-password", {
+            await changePassword({
                 oldPassword: data.oldPassword,
-                newPassword: data.newPassword
+                newPassword: data.newPassword,
             })
             toast.success("Password changed!")
             resetPass()
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || "Failed!")
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, "Failed!"))
         } finally {
             setLoading(false)
         }
@@ -120,13 +106,12 @@ const Profile = () => {
     const onAddAddress = async (data: AddressForm) => {
         try {
             setLoading(true)
-            await api.post("/users/addresses", { ...data, country: "Pakistan" })
-            refetchAddr()
+            await addAddress({ ...data, country: "Pakistan" })
             setAddingAddr(false)
             resetAddr()
             toast.success("Address added!")
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || "Failed!")
+        } catch (error: unknown) {
+            toast.error(getApiErrorMessage(error, "Failed!"))
         } finally {
             setLoading(false)
         }
@@ -134,8 +119,7 @@ const Profile = () => {
 
     const onDeleteAddress = async (addressId: string) => {
         try {
-            await api.delete(`/users/addresses/${addressId}`)
-            refetchAddr()
+            await deleteAddress(addressId)
             toast.success("Address deleted!")
         } catch {
             toast.error("Failed!")
@@ -144,15 +128,14 @@ const Profile = () => {
 
     const onSetDefault = async (addressId: string) => {
         try {
-            await api.patch(`/users/addresses/${addressId}/set-default`)
-            refetchAddr()
+            await setDefaultAddress(addressId)
             toast.success("Default address updated!")
         } catch {
             toast.error("Failed!")
         }
     }
 
-    const tabs: { key: Tab; label: string; icon: any }[] = [
+    const tabs: { key: Tab; label: string; icon: LucideIcon }[] = [
         { key: "profile",   label: "Profile",   icon: User   },
         { key: "addresses", label: "Addresses", icon: MapPin  },
         { key: "password",  label: "Password",  icon: Lock   },

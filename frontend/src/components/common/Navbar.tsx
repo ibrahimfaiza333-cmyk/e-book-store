@@ -4,19 +4,19 @@ import {
     BookOpen, Search, Bell,
     ShoppingCart, Menu, X, User
 } from "lucide-react"
-import { useAppSelector, useAppDispatch } from "../../store/hooks"
-import { logout } from "../../store/slices/authSlice"
-import { clearCart } from "../../store/slices/cartSlice"
+import { useAppSelector } from "../../store/hooks"
+import { useAuth } from "../../hooks/useAuth"
+import { useCart } from "../../hooks/useCart"
 import { APP_NAME } from "../../utils/constants"
 
 const Navbar = () => {
     const [isOpen,      setIsOpen]      = useState(false)
     const [searchQuery, setSearchQuery] = useState("")
     const navigate = useNavigate()
-    const dispatch = useAppDispatch()
+    const { logout } = useAuth()
 
     const { isLoggedIn, user } = useAppSelector(state => state.auth)
-    const { totalItems }       = useAppSelector(state => state.cart)
+    const { totalItems }       = useCart({ enabled: isLoggedIn })
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault()
@@ -28,9 +28,7 @@ const Navbar = () => {
     }
 
     const handleLogout = () => {
-        dispatch(logout())
-        dispatch(clearCart())
-        navigate("/login")
+        logout()
     }
 
     return (

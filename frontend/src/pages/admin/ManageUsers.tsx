@@ -3,7 +3,10 @@ import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Helmet } from "react-helmet-async"
 import { Search, Ban, Loader2, Trash2 } from "lucide-react"
-import api from "../../api/axios"
+import { getAdminUsers, banUser, deleteUser, type AdminUser } from "../../api/admin.api"
+import { toastApiError } from "../../lib/api-error"
+import { queryKeys } from "../../lib/query-keys"
+import InlineSpinner from "../../components/common/InlineSpinner"
 import AdminLayout from "../../components/admin/AdminLayout"
 import toast from "react-hot-toast"
 import { APP_NAME } from "../../utils/constants"
@@ -16,20 +19,11 @@ const ManageUsers = () => {
     const [deletingId, setDeletingId] = useState<string | null>(null)
 
     const { data, isLoading } = useQuery({
-        queryKey: ["adminUsers", search, page],
-        queryFn:  async () => {
-            const params = new URLSearchParams({
-                page:   String(page),
-                limit:  "10",
-                role:   "user",
-                ...(search && { search })
-            })
-            const res = await api.get(`/admin/users?${params}`)
-            return res.data.data
-        }
+        queryKey: queryKeys.adminUsers(search, page),
+        queryFn: () => getAdminUsers(page, 10, search),
     })
 
-    const users:      any[]  = data?.users      || []
+    const users:      AdminUser[] = data?.users || []
     const total:      number = data?.total       || 0
     const totalPages: number = data?.totalPages  || 1
 
@@ -37,11 +31,11 @@ const ManageUsers = () => {
     const handleBan = async (userId: string) => {
         try {
             setBanningId(userId)
-            const res = await api.patch(`/admin/users/${userId}/ban`)
-            queryClient.invalidateQueries({ queryKey: ["adminUsers"] })
-            toast.success(res.data.data.message || "User status updated!")
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || "Failed!")
+            const result = await banUser(userId)
+            queryClient.invalidateQueries({ queryKey: queryKeys.adminUsersRoot })
+            toast.success(result.message || "User status updated!")
+        } catch (error: unknown) {
+            toastApiError(error, "Failed!")
         } finally {
             setBanningId(null)
         }
@@ -52,11 +46,11 @@ const ManageUsers = () => {
         if (!confirm("Are you sure you want to delete this user?")) return
         try {
             setDeletingId(userId)
-            await api.delete(`/admin/users/${userId}`)
-            queryClient.invalidateQueries({ queryKey: ["adminUsers"] })
+            await deleteUser(userId)
+            queryClient.invalidateQueries({ queryKey: queryKeys.adminUsersRoot })
             toast.success("User deleted!")
-        } catch (error: any) {
-            toast.error(error.response?.data?.message || "Failed!")
+        } catch (error: unknown) {
+            toastApiError(error, "Failed!")
         } finally {
             setDeletingId(null)
         }
@@ -115,7 +109,7 @@ const ManageUsers = () => {
                                     {isLoading ? (
                                         <tr>
                                             <td colSpan={6} className="px-6 py-16 text-center">
-                                                <div className="w-8 h-8 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto" />
+                                                <InlineSpinner />
                                             </td>
                                         </tr>
                                     ) : users.length === 0 ? (

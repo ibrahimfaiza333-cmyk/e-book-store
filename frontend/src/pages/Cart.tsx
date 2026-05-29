@@ -1,85 +1,49 @@
 // src/pages/Cart.tsx
-import { useEffect } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { useQuery } from "@tanstack/react-query"
 import { Helmet } from "react-helmet-async"
 import { Trash2, Plus, Minus, ShoppingBag, ArrowRight } from "lucide-react"
-import api from "../api/axios"
-import { useAppDispatch } from "../store/hooks"
-import { setCart, clearCart } from "../store/slices/cartSlice"
+import PageSpinner from "../components/common/PageSpinner"
+import { useCart } from "../hooks/useCart"
+import { toastApiError } from "../lib/api-error"
 import toast from "react-hot-toast"
 import { APP_NAME } from "../utils/constants"
-import type{ Cart as CartType } from "../types"
-import axios from "axios"
 const Cart = () => {
-    const dispatch  = useAppDispatch()
-    const navigate  = useNavigate()
-
-    const { data: cart, isLoading, refetch } = useQuery({
-        queryKey: ["cart"],
-        queryFn:  async () => {
-            const res = await api.get("/cart")
-            return res.data.data as CartType
-        }
-    })
-
-    useEffect(() => {
-        if (cart) dispatch(setCart(cart))
-    }, [cart, dispatch])
+    const navigate = useNavigate()
+    const {
+        cart,
+        isLoading,
+        updateQuantity,
+        removeItem,
+        clearCart,
+    } = useCart()
 
     const handleQuantity = async (bookId: string, quantity: number) => {
         try {
-            const res = await api.patch("/cart/update", { bookId, quantity })
-            dispatch(setCart(res.data.data))
-            refetch()
+            await updateQuantity(bookId, quantity)
         } catch (error: unknown) {
-        if (axios.isAxiosError(error)) {
-                toast.error(
-                    error.response?.data?.message ||
-                    "Failed to send reset email"
-                )
-            } else {
-                toast.error("cant update")
-            }
+            toastApiError(error, "Failed to update quantity")
         }
     }
 
     const handleRemove = async (bookId: string) => {
         try {
-            const res = await api.delete(`/cart/remove/${bookId}`)
-            dispatch(setCart(res.data.data))
-            refetch()
+            await removeItem(bookId)
             toast.success("Item removed!")
         } catch (error: unknown) {
-if (axios.isAxiosError(error)) {
-                toast.error(
-                    error.response?.data?.message ||
-                    "Failed to send reset email"
-                )
-            } else {
-                toast.error("failed to remove")
-            }
+            toastApiError(error, "Failed to remove item")
         }
     }
 
     const handleClear = async () => {
         try {
-            await api.delete("/cart/clear")
-            dispatch(clearCart())
-            refetch()
+            await clearCart()
             toast.success("Cart cleared!")
         } catch {
             toast.error("Failed!")
         }
     }
 
-    if (isLoading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--background)" }}>
-                <div className="w-10 h-10 border-4 border-orange-500 border-t-transparent rounded-full animate-spin" />
-            </div>
-        )
-    }
+    if (isLoading) return <PageSpinner />
 
     const items = cart?.items || []
 

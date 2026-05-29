@@ -4,9 +4,8 @@ import { useState } from "react"
 import { Link } from "react-router-dom"
 import { useForm } from "react-hook-form"
 import { BookOpen, Loader2, Mail } from "lucide-react"
-import axios from "axios"
-
-import api from "../api/axios"
+import { useAuth } from "../hooks/useAuth"
+import { getApiErrorMessage } from "../lib/api-error"
 import toast from "react-hot-toast"
 
 interface ForgotForm {
@@ -14,6 +13,7 @@ interface ForgotForm {
 }
 
 const ForgotPassword = () => {
+    const { forgotPassword } = useAuth()
     const [loading, setLoading] = useState(false)
     const [sent, setSent] = useState(false)
 
@@ -27,24 +27,13 @@ const ForgotPassword = () => {
         try {
             setLoading(true)
 
-            await api.post("/users/forgot-password", {
-                email: data.email,
-            })
+            await forgotPassword({ email: data.email })
 
             setSent(true)
             toast.success("Reset email sent successfully!")
 
         } catch (error: unknown) {
-
-            if (axios.isAxiosError(error)) {
-                toast.error(
-                    error.response?.data?.message ||
-                    "Failed to send reset email"
-                )
-            } else {
-                toast.error("Something went wrong")
-            }
-
+            toast.error(getApiErrorMessage(error, "Failed to send reset email"))
         } finally {
             setLoading(false)
         }

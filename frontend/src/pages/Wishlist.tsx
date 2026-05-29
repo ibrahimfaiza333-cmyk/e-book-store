@@ -1,31 +1,20 @@
 // src/pages/Wishlist.tsx
-import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Helmet } from "react-helmet-async"
 import { Heart, Trash2, ShoppingCart } from "lucide-react"
 import { Link } from "react-router-dom"
-import api from "../api/axios"
-import { useAppDispatch } from "../store/hooks"
-import { setCart } from "../store/slices/cartSlice"
+import PageSpinner from "../components/common/PageSpinner"
+import { useWishlist } from "../hooks/useWishlist"
+import { useCart } from "../hooks/useCart"
+import { toastApiError } from "../lib/api-error"
 import toast from "react-hot-toast"
-import type{ Book } from "../types"
 import { APP_NAME } from "../utils/constants"
-import axios from "axios"
 const Wishlist = () => {
-    const dispatch     = useAppDispatch()
-    const queryClient  = useQueryClient()
-
-    const { data: wishlist, isLoading } = useQuery({
-        queryKey: ["wishlist"],
-        queryFn:  async () => {
-            const res = await api.get("/wishlist")
-            return res.data.data as Book[]
-        }
-    })
+    const { wishlist, isLoading, removeFromWishlist } = useWishlist()
+    const { addToCart } = useCart()
 
     const handleRemove = async (bookId: string) => {
         try {
-            await api.delete(`/wishlist/${bookId}`)
-            queryClient.invalidateQueries({ queryKey: ["wishlist"] })
+            await removeFromWishlist(bookId)
             toast.success("Removed from wishlist!")
         } catch {
             toast.error("Failed!")
@@ -34,25 +23,14 @@ const Wishlist = () => {
 
     const handleAddToCart = async (bookId: string) => {
         try {
-            const res = await api.post("/cart/add", { bookId, quantity: 1 })
-            dispatch(setCart(res.data.data))
+            await addToCart({ bookId, quantity: 1 })
             toast.success("Added to cart!")
         } catch (error: unknown) {
-if(axios.isAxiosError(error)){
-  toast.error(error.response?.data?.message)
-}else{
-  toast.error("something went wrong")
-}
+            toastApiError(error)
         }
     }
 
-    if (isLoading) {
-        return (
-            <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--background)" }}>
-                <div className="w-10 h-10 border-4 border-orange-500 border-t-transparent rounded-full animate-spin" />
-            </div>
-        )
-    }
+    if (isLoading) return <PageSpinner />
 
     return (
         <>

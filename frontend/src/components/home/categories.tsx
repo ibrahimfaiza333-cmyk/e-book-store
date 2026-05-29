@@ -1,18 +1,10 @@
 // src/components/home/Categories.tsx
-import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
 import { BookOpen } from "lucide-react"
-import api from "../../api/axios"
-import type { Category } from "../../types"
+import { useCategories } from "../../hooks/useCategories"
 
 const Categories = () => {
-    const { data: categories, isLoading } = useQuery({
-        queryKey: ["categories"],
-        queryFn: async () => {
-            const res = await api.get("/categories")
-            return res.data.data as Category[]
-        }
-    })
+    const { data: categories, isLoading } = useCategories()
 
     if (isLoading) {
         return (

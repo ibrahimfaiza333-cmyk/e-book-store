@@ -6,7 +6,8 @@ import {
     DollarSign, AlertTriangle
 } from "lucide-react"
 import { Link } from "react-router-dom"
-import api from "../../api/axios"
+import { getDashboardStats } from "../../api/admin.api"
+import { queryKeys } from "../../lib/query-keys"
 import AdminLayout from "../../components/admin/AdminLayout"
 import StatsCard   from "../../components/admin/StatsCard"
 import { APP_NAME } from "../../utils/constants"
@@ -23,11 +24,8 @@ const statusColors: Record<string, string> = {
 
 const Dashboard = () => {
     const { data, isLoading } = useQuery({
-        queryKey: ["adminDashboard"],
-        queryFn:  async () => {
-            const res = await api.get("/admin/dashboard/stats")
-            return res.data.data
-        }
+        queryKey: queryKeys.adminDashboard,
+        queryFn: getDashboardStats,
     })
 
     const stats        = data?.stats        || {}
