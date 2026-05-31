@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose"
+import { BOOK_LANGUAGES } from "../constants.js"
 
 const reviewSchema = new Schema(
     {
@@ -64,7 +65,7 @@ const bookSchema = new Schema(
         },
         language: {
             type: String,
-            enum: ["English", "Urdu"],
+            enum: BOOK_LANGUAGES,
             default: "English"
         },
         pages: {
@@ -152,6 +153,11 @@ const bookSchema = new Schema(
     },
     { timestamps: true }
 )
+
+bookSchema.index({ category: 1, isActive: 1 })
+bookSchema.index({ language: 1, isActive: 1 })
+bookSchema.index({ isActive: 1, createdAt: -1 })
+bookSchema.index({ isFeatured: 1, isActive: 1 })
 
 // Recalculate averageRating when reviews change
 bookSchema.pre("save", async function () {

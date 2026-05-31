@@ -16,7 +16,8 @@ const BookCard = ({ book }: Props) => {
     const { isLoggedIn } = useAppSelector(state => state.auth)
     const { addToCart }     = useCart()
     const { addToWishlist } = useWishlist()
-    const discountPercent = getDiscountPercent(book.originalPrice, book.price)
+    const salePrice = book.discountPrice > 0 ? book.discountPrice : book.price
+    const discountPercent = getDiscountPercent(book.price, salePrice)
 
     const handleAddToCart = async (e: React.MouseEvent) => {
         e.preventDefault()
@@ -54,7 +55,7 @@ const BookCard = ({ book }: Props) => {
             {/* Image */}
             <div className="relative w-full aspect-3/4 overflow-hidden bg-gray-50">
                 <img
-                    src={book.thumbnail}
+                    src={book.coverImage}
                     alt={book.title}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     onError={(e) => {
@@ -92,11 +93,11 @@ const BookCard = ({ book }: Props) => {
                 <div className="flex items-center justify-between mt-1">
                     <div className="flex items-center gap-2">
                         <span className="text-orange-500 font-bold text-sm">
-                            Rs. {book.price.toLocaleString()}
+                            Rs. {salePrice.toLocaleString()}
                         </span>
                         {discountPercent > 0 && (
                             <span className="text-gray-400 text-xs line-through">
-                                Rs. {book.originalPrice.toLocaleString()}
+                                Rs. {book.price.toLocaleString()}
                             </span>
                         )}
                     </div>

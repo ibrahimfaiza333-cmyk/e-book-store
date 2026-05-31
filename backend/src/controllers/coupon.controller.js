@@ -125,10 +125,28 @@ const createCoupon = asyncHandler(async (req, res) => {
 
 // ✅ Admin - Update Coupon
 const updateCoupon = asyncHandler(async (req, res) => {
+    const allowedFields = [
+        "description",
+        "discountType",
+        "discountValue",
+        "minOrderAmount",
+        "maxDiscountAmount",
+        "expiryDate",
+        "usageLimit",
+        "isActive",
+    ]
+
+    const updates = {}
+    for (const field of allowedFields) {
+        if (req.body[field] !== undefined) {
+            updates[field] = req.body[field]
+        }
+    }
+
     const coupon = await Coupon.findByIdAndUpdate(
         req.params.id,
-        { $set: req.body },
-        { new: true }
+        { $set: updates },
+        { new: true, runValidators: true }
     )
 
     if (!coupon) {

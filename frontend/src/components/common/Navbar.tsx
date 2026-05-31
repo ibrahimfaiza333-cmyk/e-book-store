@@ -14,7 +14,7 @@ const Navbar = () => {
     const [searchQuery, setSearchQuery] = useState("")
     const navigate = useNavigate()
     const { logout } = useAuth()
-
+const [showMenu, setShowMenu] = useState(false)
     const { isLoggedIn, user } = useAppSelector(state => state.auth)
     const { totalItems }       = useCart({ enabled: isLoggedIn })
 
@@ -104,35 +104,71 @@ const Navbar = () => {
 
                     {/* Auth */}
                     {isLoggedIn ? (
-                        <div className="relative group">
-                            <button className="flex items-center gap-1.5 text-gray-700 hover:text-orange-500">
-                                <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center">
-                                    <User size={16} className="text-orange-500" />
-                                </div>
-                                <span className="hidden md:block text-sm font-medium">
-                                    {user?.fullName?.split(" ")[0]}
-                                </span>
-                            </button>
+  <div className="relative">
+    <button
+      onClick={() => setShowMenu(!showMenu)}
+      className="flex items-center gap-1.5 text-gray-700 hover:text-orange-500"
+    >
+      <div className="w-8 h-8 rounded-full bg-orange-100 flex items-center justify-center">
+        <User size={16} className="text-orange-500" />
+      </div>
 
-                            {/* Dropdown */}
-                            <div className="absolute right-0 top-10 bg-white shadow-xl rounded-xl w-48 hidden group-hover:block z-50 border border-gray-100 overflow-hidden">
-                                <Link to="/profile"  className="block px-4 py-3 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-500">My Profile</Link>
-                                <Link to="/orders"   className="block px-4 py-3 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-500">My Orders</Link>
-                                <Link to="/wishlist" className="block px-4 py-3 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-500">My Wishlist</Link>
-                                {user?.role === "admin" && (
-                                    <Link to="/admin" className="block px-4 py-3 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-500">Admin Panel</Link>
-                                )}
-                                <div className="border-t border-gray-100">
-                                    <button
-                                        onClick={handleLogout}
-                                        className="w-full text-left px-4 py-3 text-sm text-red-500 hover:bg-red-50"
-                                    >
-                                        Logout
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    ) : (
+      <span className="hidden md:block text-sm font-medium">
+        {user?.fullName?.split(" ")[0]}
+      </span>
+    </button>
+
+    {showMenu && (
+      <div className="absolute right-0 top-full mt-2 z-9999 w-48 bg-white shadow-xl rounded-xl border border-gray-100 overflow-hidden">
+        <Link
+          to="/profile"
+          onClick={() => setShowMenu(false)}
+          className="block px-4 py-3 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-500"
+        >
+          My Profile
+        </Link>
+
+        <Link
+          to="/orders"
+          onClick={() => setShowMenu(false)}
+          className="block px-4 py-3 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-500"
+        >
+          My Orders
+        </Link>
+
+        <Link
+          to="/wishlist"
+          onClick={() => setShowMenu(false)}
+          className="block px-4 py-3 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-500"
+        >
+          My Wishlist
+        </Link>
+
+        {user?.role === "admin" && (
+          <Link
+            to="/admin"
+            onClick={() => setShowMenu(false)}
+            className="block px-4 py-3 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-500"
+          >
+            Admin Panel
+          </Link>
+        )}
+
+        <div className="border-t border-gray-100">
+          <button
+            onClick={() => {
+              setShowMenu(false)
+              handleLogout()
+            }}
+            className="w-full text-left px-4 py-3 text-sm text-red-500 hover:bg-red-50"
+          >
+            Logout
+          </button>
+        </div>
+      </div>
+    )}
+  </div>
+)  : (
                         <Link
                             to="/login"
                             className="bg-orange-500 text-white text-sm font-medium px-5 py-2 rounded-full hover:bg-orange-600 transition-colors"

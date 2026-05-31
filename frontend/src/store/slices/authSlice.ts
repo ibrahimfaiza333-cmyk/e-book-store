@@ -9,9 +9,9 @@ interface AuthState {
 }
 
 const initialState: AuthState = {
-    user:      null,
-    token:     localStorage.getItem("accessToken") || null,
-    isLoggedIn: !!localStorage.getItem("accessToken")
+    user:       null,
+    token:      null,
+    isLoggedIn: false,
 }
 
 const authSlice = createSlice({
@@ -20,18 +20,18 @@ const authSlice = createSlice({
     reducers: {
         setCredentials: (
             state,
-            action: PayloadAction<{ user: User; token: string }>
+            action: PayloadAction<{ user: User; token?: string | null }>
         ) => {
-            state.user       = action.payload.user
-            state.token      = action.payload.token
+            state.user = action.payload.user
+            if (action.payload.token !== undefined) {
+                state.token = action.payload.token
+            }
             state.isLoggedIn = true
-            localStorage.setItem("accessToken", action.payload.token)
         },
         logout: (state) => {
             state.user       = null
             state.token      = null
             state.isLoggedIn = false
-            localStorage.removeItem("accessToken")
         }
     }
 })

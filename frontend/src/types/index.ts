@@ -24,6 +24,11 @@ export interface Address {
     isDefault: boolean
 }
 
+export interface BookImage {
+    url: string
+    publicId?: string
+}
+
 export interface Book {
     _id: string
     title: string
@@ -31,21 +36,21 @@ export interface Book {
     author: string
     publisher?: string
     category: Category
-    thumbnail: string
-    images: string[]
+    coverImage: string
+    images?: BookImage[]
     price: number
-    originalPrice: number
+    discountPrice: number
     stock: number
     pages?: number
     language: "English" | "Urdu" | "Other"
     isbn?: string
-    slug: string
-    ratingsAverage: number
-    ratingsCount: number
+    averageRating: number
+    totalReviews: number
     isFeatured: boolean
     isActive: boolean
     isBestseller: boolean
     createdAt: string
+    
 }
 
 export interface Category {
@@ -83,7 +88,7 @@ export interface Order {
     finalAmount: number
     discount: number
     couponCode: string
-    paymentMethod: "cod"
+    paymentMethod: "cod "| "bankdeposit"
     paymentStatus: "pending" | "paid" | "failed" | "refunded"
     orderStatus: "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled"
     isPaid: boolean
@@ -93,7 +98,16 @@ export interface Order {
     createdAt: string
     updatedAt: string
 }
+// types/index.ts mein add karo
+export type PaymentMethod = "cod" | "bank_deposit"
 
+export interface BankDetails {
+    bankName:      string
+    accountName:   string
+    accountNumber: string
+    iban:          string
+    whatsapp:      string
+}
 export interface OrderItem {
     book: string
     quantity: number

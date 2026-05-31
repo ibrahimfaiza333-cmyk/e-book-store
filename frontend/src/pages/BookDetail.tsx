@@ -30,8 +30,11 @@ const BookDetail = () => {
 
     const reviews: Review[] = reviewData?.reviews || []
 
+    const salePrice = book
+        ? (book.discountPrice > 0 ? book.discountPrice : book.price)
+        : 0
     const discountPercent = book
-        ? getDiscountPercent(book.originalPrice, book.price)
+        ? getDiscountPercent(book.price, salePrice)
         : 0
 
     const handleAddToCart = async () => {
@@ -83,7 +86,10 @@ const BookDetail = () => {
         )
     }
 
-    const images = [book.thumbnail, ...(book.images || [])]
+    const images = [
+        ...(book.coverImage ? [book.coverImage] : []),
+        ...(book.images?.map(img => img.url).filter(Boolean) ?? []),
+    ]
 
     return (
         <>
@@ -171,14 +177,14 @@ const BookDetail = () => {
                             </p>
 
                             {/* Rating */}
-                            {book.ratingsCount > 0 && (
+                            {book.totalReviews > 0 && (
                                 <div className="flex items-center gap-2">
                                     <div className="flex">
                                         {[...Array(5)].map((_, i) => (
                                             <Star
                                                 key={i}
                                                 size={16}
-                                                className={i < Math.round(book.ratingsAverage)
+                                                className={i < Math.round(book.averageRating)
                                                     ? "text-yellow-400 fill-yellow-400"
                                                     : "text-gray-200 fill-gray-200"
                                                 }
@@ -186,7 +192,7 @@ const BookDetail = () => {
                                         ))}
                                     </div>
                                     <span className="text-sm text-gray-500">
-                                        ({book.ratingsCount} reviews)
+                                        ({book.totalReviews} reviews)
                                     </span>
                                 </div>
                             )}
@@ -194,12 +200,12 @@ const BookDetail = () => {
                             {/* Price */}
                             <div className="flex items-center gap-3">
                                 <span className="text-3xl font-bold text-orange-500">
-                                    Rs. {book.price.toLocaleString()}
+                                    Rs. {salePrice.toLocaleString()}
                                 </span>
                                 {discountPercent > 0 && (
                                     <>
                                         <span className="text-gray-400 line-through text-lg">
-                                            Rs. {book.originalPrice.toLocaleString()}
+                                            Rs. {book.price.toLocaleString()}
                                         </span>
                                         <span className="bg-orange-100 text-orange-600 text-xs font-bold px-2 py-1 rounded-full">
                                             {discountPercent}% OFF

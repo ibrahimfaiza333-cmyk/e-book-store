@@ -3,7 +3,8 @@ import {
     getBooks,
     getBookById,
     getFeaturedBooks,
-    getBestsellers,
+    getBestsellerBooks,
+
     getReviewsByBookId,
     type BooksListParams,
 } from "../api/books.api"
@@ -52,7 +53,7 @@ export function useFeaturedBooks() {
 export function useBestsellers() {
     return useQuery({
         queryKey: queryKeys.bestsellers,
-        queryFn: getBestsellers,
+        queryFn: getBestsellerBooks,
     })
 }
 

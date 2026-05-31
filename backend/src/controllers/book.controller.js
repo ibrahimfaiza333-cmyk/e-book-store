@@ -7,6 +7,7 @@ import {
     uploadOnCloudinary,
     deleteFromCloudinary
 } from "../utils/cloudinary.js"
+import { escapeRegex } from "../constants.js"
 
 // ─── Book CRUD ────────────────────────────────────────────────────────────────
 
@@ -39,18 +40,17 @@ const createBook = asyncHandler(async (req, res) => {
         coverImagePublicId = uploaded.public_id
     }
 
-    // Multiple images upload
     let images = []
     if (req.files?.images?.length) {
-        for (const file of req.files.images) {
-            const uploaded = await uploadOnCloudinary(file.path)
-            if (uploaded) {
-                images.push({
-                    url:      uploaded.secure_url,
-                    publicId: uploaded.public_id
-                })
-            }
-        }
+        const uploads = await Promise.all(
+            req.files.images.map(file => uploadOnCloudinary(file.path))
+        )
+        images = uploads
+            .filter(Boolean)
+            .map(uploaded => ({
+                url:      uploaded.secure_url,
+                publicId: uploaded.public_id,
+            }))
     }
 
     const book = await Book.create({
@@ -82,9 +82,10 @@ const getAllBooks = asyncHandler(async (req, res) => {
     const filter = { isActive: true }
 
     if (search) {
+        const escapedSearch = escapeRegex(search)
         filter.$or = [
-            { title:  { $regex: search, $options: "i" } },
-            { author: { $regex: search, $options: "i" } }
+            { title:  { $regex: escapedSearch, $options: "i" } },
+            { author: { $regex: escapedSearch, $options: "i" } }
         ]
     }
 
@@ -135,6 +136,10 @@ const getBookById = asyncHandler(async (req, res) => {
 
 // PATCH /api/v1/books/:id
 const updateBook = asyncHandler(async (req, res) => {
+     console.log("========== UPDATE BOOK ==========")
+    console.log("BODY:", req.body)
+    console.log("FILES:", req.files)
+
     const book = await Book.findById(req.params.id)
     if (!book) throw new ApiError(404, "Book not found")
 
@@ -152,22 +157,20 @@ const updateBook = asyncHandler(async (req, res) => {
     // Extra images update
     if (req.files?.images?.length) {
         // Purani images delete karo
-        for (const img of book.images) {
-            if (img.publicId) {
-                await deleteFromCloudinary(img.publicId)
-            }
-        }
-        // Nai images upload karo
-        book.images = []
-        for (const file of req.files.images) {
-            const uploaded = await uploadOnCloudinary(file.path)
-            if (uploaded) {
-                book.images.push({
-                    url:      uploaded.secure_url,
-                    publicId: uploaded.public_id
-                })
-            }
-        }
+        for (const img of (book.images || [])) {
+    if (img.publicId) {
+        await deleteFromCloudinary(img.publicId)
+    }
+}
+        const uploads = await Promise.all(
+            req.files.images.map(file => uploadOnCloudinary(file.path))
+        )
+        book.images = uploads
+            .filter(Boolean)
+            .map(uploaded => ({
+                url:      uploaded.secure_url,
+                publicId: uploaded.public_id,
+            }))
     }
 
     const allowedFields = [
@@ -182,8 +185,19 @@ const updateBook = asyncHandler(async (req, res) => {
             book[field] = req.body[field]
         }
     })
+   
+try {
+    console.log("Before save")
 
-    await book.save()
+   await book.save()
+   console.log("after save")
+
+   console.log("Book saved successfully")
+} catch(error) {
+   console.log("SAVE ERROR:", error)
+   throw error
+}
+   
 
     return res
         .status(200)
@@ -224,7 +238,22 @@ const getFeaturedBooks = asyncHandler(async (req, res) => {
         .status(200)
         .json(new ApiResponse(200, books, "Featured books fetched successfully"))
 })
+const getBestsellerBooks = asyncHandler(async (req, res) => {
+    const books = await Book.find({
+        isBestseller: true,
+        isActive: true
+    })
+    .populate("category", "name slug")
+    .sort("-createdAt")
 
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            books,
+            "Bestseller books fetched successfully"
+        )
+    )
+})
 // GET /api/v1/books/deals
 const getDealsBooks = asyncHandler(async (req, res) => {
     const now = new Date()
@@ -382,5 +411,5 @@ export {
     getFeaturedBooks, getDealsBooks,
     getPreOrderBooks, getTopRatedBooks,
     getBooksByTag,
-    addReview, editReview, deleteReview
+    addReview, editReview, deleteReview,getBestsellerBooks
 }

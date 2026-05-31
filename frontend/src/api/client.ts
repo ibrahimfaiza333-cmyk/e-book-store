@@ -1,5 +1,4 @@
 import axios from "axios"
-import type { InternalAxiosRequestConfig } from "axios"
 import type { ApiResponse } from "../types"
 
 const api = axios.create({
@@ -7,23 +6,22 @@ const api = axios.create({
     withCredentials: true,
 })
 
-api.interceptors.request.use(
-    (config: InternalAxiosRequestConfig) => {
-        const token = localStorage.getItem("accessToken")
-        if (token) {
-            config.headers.Authorization = `Bearer ${token}`
-        }
-        return config
-    },
-    (error) => Promise.reject(error)
-)
-
 api.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response?.status === 401) {
-            localStorage.removeItem("accessToken")
-            window.location.href = "/login"
+            const url = error.config?.url ?? ""
+            const skipRedirect = [
+                "/users/current-user",
+                "/users/login",
+                "/users/register",
+                "/users/refresh-token",
+                "/users/logout",
+            ].some((path) => url.includes(path))
+
+            if (!skipRedirect) {
+                window.location.href = "/login"
+            }
         }
         return Promise.reject(error)
     }

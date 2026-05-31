@@ -107,6 +107,9 @@ const orderSchema = new Schema(
     { timestamps: true }
 )
 
+orderSchema.index({ user: 1, createdAt: -1 })
+orderSchema.index({ orderStatus: 1 })
+
 // Auto generate order number
 orderSchema.pre("save", async function () {
     if (!this.isNew) return

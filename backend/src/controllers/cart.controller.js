@@ -3,13 +3,16 @@ import { Cart }  from "../models/cart.model.js"
 import { Book }  from "../models/books.model.js"
 import ApiError  from "../utils/ApiError.js"
 import { ApiResponse } from "../utils/ApiResponse.js"
-
-const FREE_DELIVERY_THRESHOLD = 3000
+import {
+    DELIVERY_CHARGES,
+    FREE_DELIVERY_THRESHOLD,
+    getBookPrice,
+} from "../constants.js"
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 const calculateDelivery = (totalAmount) => {
-    return totalAmount >= FREE_DELIVERY_THRESHOLD ? 0 : 200
+    return totalAmount >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_CHARGES
 }
 
 // ─── Controllers ──────────────────────────────────────────────────────────────
@@ -26,8 +29,8 @@ const getCart = asyncHandler(async (req, res) => {
                 items:           [],
                 totalAmount:     0,
                 totalItems:      0,
-                deliveryCharges: 200,
-                finalAmount:     200,
+                deliveryCharges: DELIVERY_CHARGES,
+                finalAmount:     DELIVERY_CHARGES,
                 freeDeliveryOn:  FREE_DELIVERY_THRESHOLD
             }, "Cart is empty")
         )
@@ -71,8 +74,7 @@ const addToCart = asyncHandler(async (req, res) => {
         throw new ApiError(400, `Only ${book.stock} items left in stock`)
     }
 
-    // Price — discountPrice ho toh wo use karo
-    const price = book.discountPrice > 0 ? book.discountPrice : book.price
+    const price = getBookPrice(book)
 
     // Cart find karo ya naya banao
     let cart = await Cart.findOne({ user: req.user._id })
@@ -156,6 +158,7 @@ const updateQuantity = asyncHandler(async (req, res) => {
     if (!item) throw new ApiError(404, "Item not found in cart")
 
     item.quantity = quantity
+    item.price    = getBookPrice(book)
     await cart.save()
 
     await cart.populate("items.book", "title coverImage price discountPrice stock")

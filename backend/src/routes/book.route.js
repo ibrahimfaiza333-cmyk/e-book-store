@@ -1,9 +1,8 @@
 import { Router } from "express"
 import {
     createBook, getAllBooks, getBookById,
-    updateBook, deleteBook,
-    getFeaturedBooks, getDealsBooks,
-    getPreOrderBooks, getTopRatedBooks,
+    updateBook, deleteBook,getBestsellerBooks, getDealsBooks,
+    getPreOrderBooks, getTopRatedBooks,getFeaturedBooks,
     getBooksByTag,
     addReview, editReview, deleteReview
 } from "../controllers/book.controller.js"
@@ -26,7 +25,7 @@ router.get("/top-rated", getTopRatedBooks)
 router.get("/tag/:tag",  getBooksByTag)
 router.get("/",          getAllBooks)
 router.get("/:id",       getBookById)
-
+router.get("/bestsellers", getBestsellerBooks)
 // ── Admin only ────────────────────────────────────────
 router.post("/",     verifyJWT, verifyAdmin, bookImageUpload, createBook)
 router.patch("/:id", verifyJWT, verifyAdmin, bookImageUpload, updateBook)

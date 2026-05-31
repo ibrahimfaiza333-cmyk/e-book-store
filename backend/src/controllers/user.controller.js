@@ -5,17 +5,7 @@ import { User } from "../models/user.model.js"
 import ApiError from "../utils/ApiError.js"
 import { ApiResponse } from "../utils/ApiResponse.js"
 import jwt from "jsonwebtoken"
-
-// ─── Constants ────────────────────────────────────────────────────────────────
-
-const COOKIE_OPTIONS = {
-    httpOnly: true,
-    secure:   process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    maxAge:   7 * 24 * 60 * 60 * 1000,
-}
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+import { COOKIE_OPTIONS, EMAIL_REGEX } from "../constants.js"
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -45,7 +35,7 @@ const registerUser = asyncHandler(async (req, res) => {
 
     // Address check
     if (!address?.street || !address?.city || !address?.province) {
-        throw new ApiError(400, "Street, city aur province required hain")
+        throw new ApiError(400, "Street, city aur province required ")
     }
 
     // Email format check
@@ -60,7 +50,7 @@ const registerUser = asyncHandler(async (req, res) => {
 
     // Password check
     if (password.length < 8) {
-        throw new ApiError(400, "Password 8 characters se zyada hona chahiye")
+        throw new ApiError(400, "Password should be more than 8 characters ")
     }
 
     // Existing user check
@@ -111,7 +101,6 @@ const registerUser = asyncHandler(async (req, res) => {
     return res
         .status(201)
         .json(new ApiResponse(201, createdUser, "User registered successfully"))
-        console.log("REGISTER HIT")
 })
 
 // POST /api/v1/users/login
@@ -135,7 +124,7 @@ const loginUser = asyncHandler(async (req, res) => {
 
     // Active check
     if (!user.isActive) {
-        throw new ApiError(403, "Aapka account ban kar diya gaya hai")
+        throw new ApiError(403, "your account has been banned")
     }
 
     // Password check
@@ -292,7 +281,6 @@ const forgotPassword = asyncHandler(async (req, res) => {
 
     const resetUrl = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`
 
-    // ✅ Email bhejo - uncomment karo!
     await sendEmail(
         user.email,
         "Password Reset - Suleman Book Store",
@@ -301,7 +289,6 @@ const forgotPassword = asyncHandler(async (req, res) => {
 
     return res.status(200).json(
         new ApiResponse(200, {}, "Password reset email sent successfully!")
-        // ✅ resetUrl hatao response se - security risk!
     )
 })
 

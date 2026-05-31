@@ -5,9 +5,11 @@ import { Order } from "../models/order.model.js"
 import { Cart } from "../models/cart.model.js"
 import { Book } from "../models/books.model.js"           // ✅ fixed
 import { Coupon } from "../models/coupon.model.js"
-
-const FREE_DELIVERY_THRESHOLD = 3000                     // ✅ fixed
-const DELIVERY_CHARGES = 200
+import {
+    DELIVERY_CHARGES,
+    FREE_DELIVERY_THRESHOLD,
+    getBookPrice,
+} from "../constants.js"
 
 // ✅ Place Order
 const createOrder = asyncHandler(async (req, res) => {
@@ -47,9 +49,7 @@ const createOrder = asyncHandler(async (req, res) => {
     const orderItems = cart.items.map(item => ({
         book:       item.book._id,
         quantity:   item.quantity,
-        price:      item.book.discountPrice > 0
-                        ? item.book.discountPrice
-                        : item.book.price,
+        price:      getBookPrice(item.book),
         title:      item.book.title,
         coverImage: item.book.coverImage || ""
     }))
@@ -131,11 +131,14 @@ const createOrder = asyncHandler(async (req, res) => {
         note:          note || ""
     })
 
-    // Stock reduce
-    for (const item of cart.items) {
-        await Book.findByIdAndUpdate(
-            item.book._id,
-            { $inc: { stock: -item.quantity } }
+    if (cart.items.length > 0) {
+        await Book.bulkWrite(
+            cart.items.map(item => ({
+                updateOne: {
+                    filter: { _id: item.book._id },
+                    update: { $inc: { stock: -item.quantity } },
+                },
+            }))
         )
     }
 
@@ -202,6 +205,10 @@ const cancelOrder = asyncHandler(async (req, res) => {
 
     if (!order) throw new ApiError(404, "Order not found")
 
+    if (order.orderStatus === "cancelled") {
+        throw new ApiError(400, "Order is already cancelled")
+    }
+
     if (!["pending", "confirmed"].includes(order.orderStatus)) {
         throw new ApiError(
             400,
@@ -209,11 +216,14 @@ const cancelOrder = asyncHandler(async (req, res) => {
         )
     }
 
-    // Stock wapas karo
-    for (const item of order.items) {
-        await Book.findByIdAndUpdate(
-            item.book,
-            { $inc: { stock: item.quantity } }
+    if (order.items.length > 0) {
+        await Book.bulkWrite(
+            order.items.map(item => ({
+                updateOne: {
+                    filter: { _id: item.book },
+                    update: { $inc: { stock: item.quantity } },
+                },
+            }))
         )
     }
 
@@ -327,6 +337,7 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
     const order = await Order.findById(req.params.id)
     if (!order) throw new ApiError(404, "Order not found")
 
+    const previousStatus = order.orderStatus
     order.orderStatus = orderStatus
 
     if (orderStatus === "delivered") {
@@ -337,11 +348,15 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
         order.paidAt        = new Date()
     }
 
-    if (orderStatus === "cancelled") {
-        for (const item of order.items) {
-            await Book.findByIdAndUpdate(
-                item.book,
-                { $inc: { stock: item.quantity } }
+    if (orderStatus === "cancelled" && previousStatus !== "cancelled") {
+        if (order.items.length > 0) {
+            await Book.bulkWrite(
+                order.items.map(item => ({
+                    updateOne: {
+                        filter: { _id: item.book },
+                        update: { $inc: { stock: item.quantity } },
+                    },
+                }))
             )
         }
     }

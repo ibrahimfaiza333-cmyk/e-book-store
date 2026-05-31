@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import {
     login as loginApi,
+    logout as logoutApi,
     register as registerApi,
     forgotPassword as forgotPasswordApi,
     resetPassword as resetPasswordApi,
@@ -38,10 +39,14 @@ export function useAuth() {
         await resetPasswordApi(token, payload)
     }
 
-    const logout = () => {
-        dispatch(logoutAction())
-        queryClient.clear()
-        navigate("/login")
+    const logout = async () => {
+        try {
+            await logoutApi()
+        } finally {
+            dispatch(logoutAction())
+            queryClient.clear()
+            navigate("/login")
+        }
     }
 
     return {

@@ -3,7 +3,7 @@
 import { Outlet, useLocation } from "react-router-dom"
 import Navbar from "../components/common/Navbar"
 import Footer from "../components/common/Footer"
-
+import WhatsAppButton from "@/components/common/Whatsapp"
 const MainLayout = () => {
     const location = useLocation()
 
@@ -26,6 +26,8 @@ const MainLayout = () => {
             </div>
 
             {!hideLayout && <Footer />}
+              <WhatsAppButton />
+
         </>
     )
 }

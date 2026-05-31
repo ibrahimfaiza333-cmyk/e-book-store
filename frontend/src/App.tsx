@@ -22,6 +22,7 @@ const Dashboard = lazy(() => import("./pages/admin/Dashboard"))
 const ManageBooks = lazy(() => import("./pages/admin/ManageBooks"))
 const ManageOrders = lazy(() => import("./pages/admin/ManageOrders"))
 const ManageUsers = lazy(() => import("./pages/admin/ManageUsers"))
+const ManageCategories = lazy(() => import("./pages/admin/ManageCategories"))
 
 function App() {
     return (
@@ -42,7 +43,7 @@ function App() {
                     <Route path="/profile" element={
                         <ProtectedRoute><Profile /></ProtectedRoute>
                     } />
-                    <Route path="/orders" element={
+                    <Route path="/Orders" element={
                         <ProtectedRoute><Orders /></ProtectedRoute>
                     } />
                     <Route path="/orders/:id" element={
@@ -59,6 +60,8 @@ function App() {
                     <Route path="/admin/books" element={<ManageBooks />} />
                     <Route path="/admin/orders" element={<ManageOrders />} />
                     <Route path="/admin/users" element={<ManageUsers />} />
+                    <Route path="/admin/categories" element={<ManageCategories />} />
+
                 </Route>
 
                 {/* Auth pages without MainLayout */}

@@ -38,6 +38,14 @@ export async function login(payload: LoginPayload): Promise<LoginResponse> {
     return unwrapData(api.post("/users/login", payload))
 }
 
+export async function logout(): Promise<void> {
+    await api.post("/users/logout")
+}
+
+export async function getCurrentUser(): Promise<User> {
+    return unwrapData(api.get("/users/current-user"))
+}
+
 export async function register(payload: RegisterPayload): Promise<void> {
     await api.post("/users/register", payload)
 }

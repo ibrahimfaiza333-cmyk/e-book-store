@@ -1,6 +1,6 @@
 // src/pages/Profile.tsx
 import { useState } from "react"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { Helmet } from "react-helmet-async"
 import type { LucideIcon } from "lucide-react"
 import {
@@ -62,7 +62,7 @@ const Profile = () => {
     const {
         register:     regPass,
         handleSubmit: handlePass,
-        watch:        watchPass,
+        control:      passControl,
         reset:        resetPass
     } = useForm<PasswordForm>()
 
@@ -73,7 +73,7 @@ const Profile = () => {
         reset:        resetAddr
     } = useForm<AddressForm>()
 
-    const newPass = watchPass("newPassword")
+    const newPass = useWatch({ control: passControl, name: "newPassword" })
 
     const onUpdateProfile = async (data: ProfileForm) => {
         try {

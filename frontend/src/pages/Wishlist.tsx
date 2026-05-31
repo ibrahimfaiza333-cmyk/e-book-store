@@ -69,7 +69,7 @@ const Wishlist = () => {
                                     <Link to={`/books/${book._id}`}>
                                         <div className="aspect-3/4 overflow-hidden bg-gray-50">
                                             <img
-                                                src={book.thumbnail}
+                                                src={book.coverImage}
                                                 alt={book.title}
                                                 className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
                                                 onError={(e) => {

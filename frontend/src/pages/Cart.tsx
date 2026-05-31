@@ -57,7 +57,7 @@ const Cart = () => {
                 <div className="w-full max-w-7xl mx-auto px-6 py-8">
 
                     <h1 className="text-2xl font-bold text-gray-800 mb-8">
-                        My Cart ({items.length} items)
+                        My Cart ({cart?.totalItems ?? 0} items)
                     </h1>
 
                     {items.length === 0 ? (
@@ -97,7 +97,7 @@ const Cart = () => {
                                         {/* Book Image */}
                                         <Link to={`/books/${item.book._id}`}>
                                             <img
-                                                src={item.book.thumbnail}
+                                                src={item.book.coverImage}
                                                 alt={item.book.title}
                                                 className="w-20 h-28 object-cover rounded-xl"
                                                 onError={(e) => {

@@ -1,7 +1,7 @@
 
 import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { Eye, EyeOff, BookOpen, Loader2 } from "lucide-react"
 import toast from "react-hot-toast"
 import { useAuth } from "../hooks/useAuth"
@@ -32,11 +32,11 @@ const Register = () => {
     const {
         register,
         handleSubmit,
-        watch,
+        control,
         formState: { errors },
     } = useForm<RegisterForm>()
 
-    const password = watch("password")
+    const password = useWatch({ control, name: "password" })
 
     const onSubmit = async (data: RegisterForm) => {
         try {

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import {
     BookOpen,
     Eye,
@@ -32,11 +32,11 @@ const ResetPassword = () => {
     const {
         register,
         handleSubmit,
-        watch,
+        control,
         formState: { errors },
     } = useForm<ResetForm>()
 
-    const password = watch("newPassword")
+    const password = useWatch({ control, name: "newPassword" })
 
     const onSubmit = async (data: ResetForm) => {
         try {

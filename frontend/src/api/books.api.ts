@@ -23,6 +23,8 @@ export interface ReviewsResult {
     reviews: Review[]
 }
 
+// Yeh interface ab aapke frontend form validation ya kisi aur jagah kaam aa sakta hai,
+// par API functions ab sidha FormData accept karenge.
 export interface BookFormPayload {
     title: string
     description: string
@@ -30,13 +32,15 @@ export interface BookFormPayload {
     publisher: string
     category: string
     price: number
-    originalPrice: number
+    discountPrice: number
     stock: number
     pages: number
     language: string
     isbn: string
     isFeatured: boolean
     isBestseller: boolean
+     coverImage?: File          // ← NEW
+    images?: File[]   
 }
 
 export async function getBooks(params: BooksListParams): Promise<BooksListResult> {
@@ -59,7 +63,7 @@ export async function getFeaturedBooks(): Promise<Book[]> {
     return unwrapData(api.get("/books/featured"))
 }
 
-export async function getBestsellers(): Promise<Book[]> {
+export async function getBestsellerBooks(): Promise<Book[]> {
     return unwrapData(api.get("/books/bestsellers"))
 }
 
@@ -67,14 +71,28 @@ export async function getReviewsByBookId(bookId: string): Promise<ReviewsResult>
     return unwrapData(api.get(`/reviews/${bookId}`))
 }
 
-export async function createBook(payload: BookFormPayload): Promise<void> {
-    await unwrapData(api.post("/books", payload))
+// ── CHANGED: Accepted payload type is now FormData ───────────────────
+export async function createBook(payload: FormData): Promise<void> {
+    await unwrapData(api.post("/books", payload, {
+        headers: {
+            "Content-Type": "multipart/form-data"
+        }
+    }))
 }
 
-export async function updateBook(id: string, payload: BookFormPayload): Promise<void> {
-    await unwrapData(api.patch(`/books/${id}`, payload))
-}
+
 
 export async function deleteBook(id: string): Promise<void> {
     await unwrapData(api.delete(`/books/${id}`))
+}
+
+
+export async function updateBook(id: string, payload: FormData): Promise<void> {
+    await unwrapData(
+        api.patch(`/books/${id}`, payload, {
+            headers: {
+                "Content-Type": "multipart/form-data"
+            }
+        })
+    )
 }

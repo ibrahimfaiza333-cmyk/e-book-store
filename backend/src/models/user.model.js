@@ -77,6 +77,8 @@ const userSchema = new mongoose.Schema(
     { timestamps: true }
 )
 
+userSchema.index({ resetPasswordToken: 1 }, { sparse: true })
+
 // ── Hooks ─────────────────────────────────────────────────────────────────────
 
 // Hash password
